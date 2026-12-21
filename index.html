@@ -186,10 +186,11 @@ const REPARTI=[
  {id:"portfolio",n:"Portfolio e documentazione",c:"#0f766e"}];
 const RUOLI=["Progettista","Aerodinamica","Produzione","Portfolio e documentazione","Social media","Sito web","Sponsor e marketing","Team manager","Altro"];
 const ruoliDi=m=>{const r=Array.isArray(m?.ruoli)&&m.ruoli.length?m.ruoli:(m?.ruolo?[m.ruolo]:[]);return r.map(x=>x==="CAD / Fusion"?"Progettista":x).filter((x,i,a)=>a.indexOf(x)===i)};
-const ruoliTxt=m=>ruoliDi(m).join(" · ")||"—";
+const ruoliTxt=m=>m?.tipo==="alumni"?"Ex membro SRT":m?.tipo==="prof"?"Prof · supervisione":(ruoliDi(m).join(" · ")||"—");
 const ruoliPick=(name,sel)=>`<div class="people">${RUOLI.map(r=>`<label><input type="checkbox" name="${name}" value="${r}" ${sel.includes(r)?"checked":""}>${r}</label>`).join("")}</div>`;
 const ruoliLetti=name=>[...document.querySelectorAll(`input[name=${name}]:checked`)].map(i=>i.value);
-const TIPI={studente:"Studente",prof:"Prof (supervisione)"};
+const TIPI={studente:"Studente",alumni:"Ex membro (anni scorsi)",prof:"Prof (supervisione)"};
+const isAlumni=m=>m?.tipo==="alumni";
 const S={uid:null,me:null,members:{},tasks:[],events:[],gare:[],sponsors:[],spese:[],att:[],files:[],online:new Set(),view:"home",taskFilter:"mie",fileFilter:"tutti",calMonth:null,calSel:null,ready:false,canWrite:true,authMode:"login"};
 let db=null,sb=null;
 const $=s=>document.querySelector(s);
@@ -340,7 +341,7 @@ function render(){
  if(!S.dragging)$("#nav").innerHTML=ordina(vs.filter(v=>v[0]!=="altro")).map(([id,n,ic])=>`<a href="#${id}" data-v="${id}" class="${S.view===id?"on":""}" draggable="false">${ic}${n}<span class="grip" aria-hidden="true">⋮⋮</span></a>`).join("")+'<small class="muted navhint">Tieni premuto e trascina per riordinare</small>';
  const inAltro=["economia","avanzamento","team","altro","lab","social"].includes(S.view);
  $("#tabs").innerHTML=vs.filter(v=>["home","task","calendario","file","altro"].includes(v[0])).map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id||(id==="altro"&&inAltro)?"on":""}">${ic}${n}</a>`).join("");
- $("#mebox").innerHTML=`<b>${esc(S.me.nome)}</b><br><small class="muted">${esc(ruoliTxt(S.me))} · ${esc(rep(S.me.reparto).n)}</small><br><a href="#team" style="color:var(--gold2);font-size:13px;font-weight:600">Profilo e impostazioni</a>`;
+ $("#mebox").innerHTML=`<b>${esc(S.me.nome)}</b><br><small class="muted">${esc(ruoliTxt(S.me))}${S.me.reparto?" · "+esc(rep(S.me.reparto).n):""}</small><br><a href="#team" style="color:var(--gold2);font-size:13px;font-weight:600">Profilo e impostazioni</a>`;
  const m=$("#main");
  const mtop=`<div class="mtop"><div class="logo"><img src="${LOGO}" alt=""></div><b>SRT Gestionale</b><a href="#team" style="margin-left:auto" class="btn ghost sm">${esc(S.me.nome.split(" ")[0])}</a></div>`;
  if(S.view==="lab"&&m.querySelector("iframe"))return;
@@ -354,14 +355,15 @@ function renderWelcome(){
  <h1>Benvenuto nel team</h1><p>Crea il tuo profilo: ti serve una volta sola.</p>
  <label>Nome e cognome<input id="r-nome" required autocomplete="name"></label>
  <label>Chi sei<select id="r-tipo">${Object.entries(TIPI).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
- <label>Cosa fai <small style="font-weight:400;color:#aaa">(puoi sceglierne più di uno)</small></label>${ruoliPick("r-ruoli",[])}
- <label>Reparto<select id="r-rep">${REPARTI.map(r=>`<option value="${r.id}">${r.n}</option>`).join("")}<option value="">Tutto il team</option></select></label>
+ <div id="r-extra" style="display:flex;flex-direction:column;gap:14px"><label>Cosa fai <small style="font-weight:400;color:#aaa">(puoi sceglierne più di uno)</small></label>${ruoliPick("r-ruoli",[])}
+ <label>Reparto<select id="r-rep">${REPARTI.map(r=>`<option value="${r.id}">${r.n}</option>`).join("")}<option value="">Tutto il team</option></select></label></div>
+ <p id="r-nota" style="display:none"></p>
  <button class="btn gold">Entra</button>
  <button type="button" class="btn ghost" id="lo" style="color:#fff;box-shadow:inset 0 0 0 1px #333;justify-content:center">Esci</button>
  </form></div>`;
- $("#r-tipo").onchange=e=>{if(e.target.value==="prof"){$("#r-rep").value=""}};
+ $("#r-tipo").onchange=e=>{const v=e.target.value,st=v==="studente";$("#r-extra").style.display=st?"flex":"none";const n=$("#r-nota");n.style.display=st?"none":"block";n.textContent=v==="alumni"?"Bentornato! Come ex membro vedi task, calendario, file e avanzamento, così puoi dare una mano ai ragazzi di quest'anno.":"Come prof vedrà tutto il gestionale, una volta approvata.";if(!st)$("#r-rep").value=""};
  $("#reg").onsubmit=async e=>{e.preventDefault();const nome=$("#r-nome").value.trim();if(!nome)return;
-  try{await db.doc("members/"+S.uid).set({nome,tipo:$("#r-tipo").value,ruoli:ruoliLetti("r-ruoli"),ruolo:ruoliLetti("r-ruoli")[0]||"Altro",reparto:$("#r-rep").value,dal:Date.now()});
+  try{await db.doc("members/"+S.uid).set({nome,tipo:$("#r-tipo").value,...($("#r-tipo").value==="studente"?{ruoli:ruoliLetti("r-ruoli"),ruolo:ruoliLetti("r-ruoli")[0]||"Altro",reparto:$("#r-rep").value}:{ruoli:[],ruolo:"",reparto:""}),dal:Date.now()});
   const {data:primo}=await sb.rpc("diventa_primo_admin");if(primo){members.set(S.uid,{...members.get(S.uid),approvato:true});emit("members");log(nome+" ha creato il gestionale del team")}}catch(x){err(x)}};
  $("#lo").onclick=()=>sb.auth.signOut();
 }
@@ -645,9 +647,9 @@ const onDot=u=>S.online.has(u)?'<span title="Online ora" style="position:absolut
 function vTeam(){const ids=Object.keys(S.members).filter(u=>S.members[u].approvato);const attesa=Object.keys(S.members).filter(u=>!S.members[u].approvato);const tema=document.documentElement.dataset.theme||"auto";
  return `<div class="top"><div><h1>Team</h1><p>${ids.length} persone · ${[...S.online].filter(u=>S.members[u]).length} online ora</p></div></div>
  <div class="grid">${attesa.length?`<div class="card c12" style="box-shadow:0 0 0 2px var(--gold)"><h3>Da approvare</h3><div class="list">${attesa.map(u=>`<div class="row"><span class="av" style="background:#6e6e73">${avIn(u)}</span><div class="grow"><b style="font-weight:600">${esc(nm(u))}</b><br><small>${esc(S.members[u].tipo==="prof"?"Prof":ruoliTxt(S.members[u]))} · ${esc(rep(S.members[u].reparto).n)}</small></div>${isGestore()?`<button class="btn danger sm" data-a="rifiuta" data-id="${esc(u)}">Rifiuta</button><button class="btn gold sm" data-a="approva" data-id="${esc(u)}">Approva</button>`:'<span class="pill">In attesa</span>'}</div>`).join("")}</div></div>`:""}
- ${[...REPARTI,{id:"",n:"Supervisione e tutto il team",c:"#6e6e73"}].map(r=>{const L=ids.filter(u=>(S.members[u].reparto||"")===r.id);return L.length?`<div class="card c6"><h3><span class="dot" style="display:inline-block;background:${r.c};margin-right:8px"></span>${esc(r.n)}</h3><div class="list">${L.map(u=>{const m=S.members[u];const aperte=S.tasks.filter(t=>(t.assignees||[]).includes(u)&&taskState(t)!=="fatta").length;return `<div class="row" ${isGestore()&&u!==S.uid?`data-a="editmem" data-id="${esc(u)}" style="cursor:pointer"`:""}><span class="av" style="background:${r.c};position:relative">${avIn(u)}${onDot(u)}</span><div class="grow"><b style="font-weight:600">${esc(m.nome)}${u===S.uid?" (tu)":""}</b>${u===adminId()?' <span class="pill prog">Admin</span>':""}<br><small>${esc(m.tipo==="prof"?"Prof · supervisione":ruoliTxt(m))}${S.online.has(u)?" · online":""}</small></div><span class="pill">${aperte} aperte</span></div>`}).join("")}</div></div>`:""}).join("")}
+ ${[...REPARTI,{id:"",n:"Supervisione e tutto il team",c:"#6e6e73"},{id:"__alumni",n:"Ex membri SRT",c:"#9a9aa0"}].map(r=>{const L=ids.filter(u=>r.id==="__alumni"?isAlumni(S.members[u]):!isAlumni(S.members[u])&&(S.members[u].reparto||"")===r.id);return L.length?`<div class="card c6"><h3><span class="dot" style="display:inline-block;background:${r.c};margin-right:8px"></span>${esc(r.n)}</h3><div class="list">${L.map(u=>{const m=S.members[u];const aperte=S.tasks.filter(t=>(t.assignees||[]).includes(u)&&taskState(t)!=="fatta").length;return `<div class="row" ${isGestore()&&u!==S.uid?`data-a="editmem" data-id="${esc(u)}" style="cursor:pointer"`:""}><span class="av" style="background:${r.c};position:relative">${avIn(u)}${onDot(u)}</span><div class="grow"><b style="font-weight:600">${esc(m.nome)}${u===S.uid?" (tu)":""}</b>${u===adminId()?' <span class="pill prog">Admin</span>':""}<br><small>${esc(m.tipo==="prof"?"Prof · supervisione":ruoliTxt(m))}${S.online.has(u)?" · online":""}</small></div><span class="pill">${aperte} aperte</span></div>`}).join("")}</div></div>`:""}).join("")}
  <div class="card c6"><h3>Il tuo profilo</h3><form id="prof" style="display:flex;flex-direction:column;gap:10px"><label>Nome<input id="p-n" value="${esc(S.me.nome)}"></label>
- <label>Cosa fai <small class="muted" style="font-weight:400">(anche più di uno)</small></label>${ruoliPick("p-ruoli",ruoliDi(S.me))}
+ ${S.me.tipo==="studente"||!S.me.tipo?`<label>Cosa fai <small class="muted" style="font-weight:400">(anche più di uno)</small></label>${ruoliPick("p-ruoli",ruoliDi(S.me))}`:`<p class="muted" style="margin:0">${esc(TIPI[S.me.tipo]||"")}</p>`}
  <label>Reparto<select id="p-rep" ${isGestore()?"":"disabled"}>${REPARTI.map(r=>`<option value="${r.id}" ${S.me.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="" ${!S.me.reparto?"selected":""}>Tutto il team</option></select>${isGestore()?"":'<small class="muted" style="font-weight:400">Il reparto lo cambia l\'amministratore.</small>'}</label>
  <div style="display:flex;gap:14px;align-items:center"><span class="av big" style="background:${rep(S.me.reparto).c}">${avIn(S.uid)}</span><label class="btn ghost sm" style="flex-direction:row;cursor:pointer">Cambia foto<input type="file" accept="image/*" id="p-foto" style="display:none"></label></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn">Salva profilo</button><button type="button" class="btn ghost" data-a="logout">Esci</button></div></form></div>
@@ -746,7 +748,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  }}catch(x){err(x)}});
 document.addEventListener("change",e=>{if(e.target.id==="p-foto"&&e.target.files[0])miaFoto(e.target.files[0])});
 document.addEventListener("submit",async e=>{if(e.target.id!=="prof")return;e.preventDefault();
- try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,ruoli:ruoliLetti("p-ruoli"),ruolo:ruoliLetti("p-ruoli")[0]||"Altro",...(isGestore()?{reparto:$("#p-rep").value}:{})});toast("Profilo salvato")}catch(x){err(x)}});
+ try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,...(document.querySelector("input[name=p-ruoli]")?{ruoli:ruoliLetti("p-ruoli"),ruolo:ruoliLetti("p-ruoli")[0]||"Altro"}:{}),...(isGestore()?{reparto:$("#p-rep").value}:{})});toast("Profilo salvato")}catch(x){err(x)}});
 window.S_socStat=()=>{S.socTab="stat"};
 /* ===== TUTORIAL (prima volta) ===== */
 const TUT=()=>{const n=esc((S.me?.nome||"").split(" ")[0]);const st=[
