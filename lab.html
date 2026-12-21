@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <link rel="icon" href="icon-192.png">
+<script>if(window.top!==window.self){const h=document.documentElement;h.classList.add("in-app");try{const P=parent.document.documentElement,sync=()=>{if(P.dataset.theme)h.dataset.theme=P.dataset.theme;else delete h.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -319,6 +320,61 @@ textarea{min-height:90px;resize:vertical}
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto dell'analisi"><div class="bar"><b id="lbT"></b><span id="lbN" class="mut" style="color:#9aa0a8"></span><button id="lbX">Chiudi</button></div><div class="img"><img id="lbI" alt=""></div><div><div class="cap" id="lbC"></div><div class="nav"><button id="lbP">‹ Precedente</button><button id="lbNx">Successiva ›</button></div></div></div>
 <p class="wrap mut" style="padding-block:20px 30px">Analisi, screenshot e file sono salvati nell'archivio del gestionale SRT e li vede tutto il team. Massimo 50 MB a file.</p>
 
+<style>
+/* ===== Integrazione con il gestionale SRT: stessi colori, font e tema ===== */
+:root{--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#151517);--soft:light-dark(#f2f2f4,#1c1c1f);--line:light-dark(#e5e5ea,#2a2a2e);--ink:light-dark(#111,#f5f5f7);--mut:light-dark(#6e6e73,#98989d);--hd:var(--card);--hdi:var(--ink);--bar:light-dark(#c7c7cc,#48484a);--acc:#c4141e;--accs:light-dark(#fdecee,#2a1315)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;background:var(--bg);-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.02em}
+button{border-radius:999px}
+.card,.read>div,.grp,.drop,.col{border:0;box-shadow:0 0 0 1px var(--line);border-radius:18px}
+.top{background:transparent;color:var(--ink)}
+.top .wrap{padding-block:0 14px}
+.logo span{color:var(--mut)}
+nav{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);margin-inline-start:0}
+nav a{color:var(--ink);border-radius:9px}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#st{color:var(--mut);width:auto;margin:0 0 0 auto}
+.tri{display:none}
+.hero{background:transparent;color:var(--ink);padding-bottom:0}
+.hero>.wrap{background:var(--card);border-radius:22px;box-shadow:0 0 0 1px var(--line);padding:20px}
+.flow{stroke:var(--line)}
+.tag line{stroke:var(--line)}.tag circle{fill:var(--mut)}
+.tag text{fill:var(--mut)}
+.tag.hov text,.tag:hover text{fill:var(--ink)}
+.tag.on text{fill:#a87b12}.tag.on line{stroke:#c9971f}.tag.on circle{fill:#c9971f}
+#dim{fill:light-dark(#ffffff,#0b0b0c)}
+.hint{color:var(--mut)}
+.side .mut{color:var(--mut)!important}
+.side .k div{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.side .k span{color:var(--mut)}
+.side .btns button{background:var(--card);border-color:var(--line);color:var(--ink)}
+.side .btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.cats button{background:var(--soft);border-color:var(--line);color:var(--ink)}
+.cats button[aria-pressed=true]{background:#c9971f;border-color:#c9971f;color:#000}
+.manbtn{color:var(--ink);border-color:var(--line)}
+.pman{background:var(--soft);border-color:var(--line)}
+.padd label{color:var(--mut)}
+.padd input[type=text],.padd input:not([type]){background:var(--card);border-color:var(--line);color:var(--ink)}
+.padd .chk{color:var(--ink)}
+.pi{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.pi small{color:var(--mut)}
+.pi button{background:var(--soft);border-color:var(--line);color:var(--ink)}
+.pin text{fill:var(--ink);stroke:var(--card)}
+.pin .dot{fill:light-dark(rgba(255,255,255,.85),rgba(11,11,12,.75))}
+button.pri{background:var(--acc);border-color:var(--acc)}
+.metrics{border:0;box-shadow:0 0 0 1px var(--line)}
+.stick{background:var(--bg)}
+/* dentro l'app: niente doppio logo, niente margini doppi */
+.in-app .logo{display:none}
+.in-app .wrap{padding-inline:0;max-width:none}
+.in-app body{background:transparent}
+.in-app main{padding-block:20px 0}
+.in-app .hero>.wrap{padding:20px}
+.car ellipse[fill="#000"]{opacity:.12}
+.in-app .top .wrap{padding-top:0}
+.in-app .wrap.mut:last-of-type{padding-bottom:0}
+</style>
 <script>
 {
 const DEF=[["corpo","Corpo vettura"],["ala-ant","Ala anteriore"],["ala-post","Ala posteriore"],["fondo","Fondo"],["ruote","Ruote"],["assali","Assali e supporti"],["co2","Alloggiamento CO2"],["vettura","Vettura completa"],["altro","Altro"]];
@@ -510,7 +566,7 @@ $("prevBox").addEventListener("click",e=>{
 $("prevBox").addEventListener("input",e=>{const c=e.target.closest("[data-cap]");if(c&&S.imgs[+c.dataset.cap])S.imgs[+c.dataset.cap].t=c.value});
 // lightbox
 const LB={list:[],i:0};
-function openLb(list,i,title){if(!list.length)return;LB.list=list;LB.i=i;$("lbT").textContent=title;$("lb").hidden=false;showLb();$("lbX").focus()}
+function openLb(list,i,title){if(!list.length)return;LB.list=list;LB.i=i;$("lbT").textContent=title;{const fe=window.frameElement,lb=$("lb");if(fe){const r=fe.getBoundingClientRect();lb.style.position="absolute";lb.style.top=Math.max(0,-r.top)+"px";lb.style.bottom="auto";lb.style.height=parent.innerHeight+"px"}}$("lb").hidden=false;showLb();$("lbX").focus()}
 function showLb(){const x=LB.list[LB.i];$("lbI").src=srcOf(x);$("lbC").textContent=x.t||"";$("lbN").textContent=(LB.i+1)+" / "+LB.list.length;$("lbP").disabled=$("lbNx").disabled=LB.list.length<2}
 const lbGo=d=>{LB.i=(LB.i+d+LB.list.length)%LB.list.length;showLb()};
 $("lbX").addEventListener("click",()=>$("lb").hidden=true);
@@ -572,6 +628,7 @@ $("cols").addEventListener("click",async e=>{
 // icon
 async function icon(){const im=new Image();im.src="logo.png";await im.decode();const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#fff";x.beginPath();x.roundRect(0,0,256,256,52);x.fill();x.drawImage(im,14,14,228,228);return c.toDataURL("image/png")}
 
+if(window.top!==window.self){const send=()=>parent.postMessage({srtLabH:document.documentElement.scrollHeight},location.origin);new ResizeObserver(send).observe(document.body);addEventListener("load",send)}
 // boot: archivio su Supabase (stesso login del gestionale)
 try{const t=localStorage.getItem("srt-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}
 route();renderMetrics();renderAll();clearForm();

@@ -528,7 +528,8 @@ async function scarica(id){const f=S.files.find(x=>x.id===id);if(!f)return;const
 async function delFile(id){const f=S.files.find(x=>x.id===id);if(!f)return;await sb.storage.from("file").remove([f.path]);await db.doc("file/"+id).delete();toast("File eliminato")}
 
 /* ----- ALTRO (menu sul telefono) ----- */
-function vLab(){return `<iframe src="lab.html" title="SRT ANSYS Lab" style="display:block;width:100%;height:calc(100vh - 150px);min-height:600px;border:0;border-radius:18px;box-shadow:0 0 0 1px var(--line)"></iframe>`}
+function vLab(){return `<div class="top"><div><h1>Lab ANSYS</h1><p>Simulazioni, classifica dei pezzi e file Fusion da testare.</p></div></div><iframe id="labf" src="lab.html" title="SRT ANSYS Lab" scrolling="no" style="display:block;width:100%;height:900px;border:0;background:transparent"></iframe>`}
+addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.srtLabH){const f=document.getElementById("labf");if(f)f.style.height=e.data.srtLabH+"px"}});
 function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["lab","Lab ANSYS","Simulazioni, classifica dei pezzi, file Fusion",I.lab],["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].filter(x=>canSee(x[0])).map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
 
 /* ===== dialog ===== */
