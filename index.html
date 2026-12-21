@@ -172,7 +172,7 @@ const ini=uid=>nm(uid).split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase
 const avCol=uid=>rep(S.members[uid]?.reparto).c;
 const isProf=()=>S.me?.tipo==="prof";
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2200)}
-function err(e){console.error(e);toast(e?.code==="quota_exceeded"?"Spazio pieno: elimina qualcosa":"Non salvato, riprova")}
+function err(e){console.error(e);const m=String(e?.message||"");toast(/amministratore/.test(m)?m:/row-level|permission/i.test(m)?"Non hai il permesso per questa modifica":"Non salvato, riprova")}
 
 /* tema scelto dall'utente */
 try{const t=localStorage.getItem("srt-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -198,7 +198,8 @@ I.file='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 I.more='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
 I.lab='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>';
 const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["lab","Lab ANSYS",I.lab],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
-function adminId(){const a=Object.entries(S.members).filter(([,m])=>m.approvato).sort((x,y)=>(x[1].dal||0)-(y[1].dal||0));return a[0]?.[0]}
+function adminId(){const a=Object.entries(S.members).filter(([,m])=>m.approvato).sort((x,y)=>String(x[1]._creato||"").localeCompare(String(y[1]._creato||""))||x[0].localeCompare(y[0]));return a[0]?.[0]}
+const isGestore=()=>!!S.me?.approvato&&(isAdmin()||isProf());
 const isAdmin=()=>S.uid&&adminId()===S.uid;
 function canSee(v){const r=S.me?.reparto;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();if(v==="lab")return r==="design"||isProf()||isAdmin();return true}
 
@@ -209,7 +210,7 @@ function emit(col){subs.filter(s=>s.col===col).forEach(s=>{let docs=col==="membe
  if(s.ord){const [f,dir]=s.ord;docs.sort((a,b)=>{const x=a.data()[f],y=b.data()[f];return (x>y?1:x<y?-1:0)*(dir==="desc"?-1:1)})}if(s.lim)docs=docs.slice(0,s.lim);
  try{s.cb({docs,metadata:{fromCache:false}})}catch(e){console.error(e)}})}
 function chk({error}){if(error)throw error}
-const memRow=(id,d)=>{const {approvato,...rest}=d;return {id,data:rest}};
+const memRow=(id,d)=>{const {approvato,_creato,...rest}=d;return {id,data:rest}};
 function docRef(path){const [col,id]=path.split("/");return{id,
  async set(d){if(col==="members"){const old=members.get(id);members.set(id,{...d,approvato:old?.approvato||false});emit(col);chk(await sb.from("members").upsert(memRow(id,d)))}
   else{colOf(col).set(id,d);emit(col);chk(await sb.from("docs").upsert({col,id,data:d,updated_at:new Date().toISOString()}))}},
@@ -225,14 +226,14 @@ db={collection:c=>collRef(c),doc:docRef};
 async function loadAll(){
  const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from("docs").select("col,id,data").range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break}
  Object.keys(cache).forEach(k=>cache[k].clear());all.forEach(r=>colOf(r.col).set(r.id,r.data));
- const {data:m,error:e2}=await sb.from("members").select("id,data,approvato");if(e2)throw e2;members.clear();m.forEach(r=>members.set(r.id,{...r.data,approvato:r.approvato}));
+ const {data:m,error:e2}=await sb.from("members").select("id,data,approvato,creato");if(e2)throw e2;members.clear();m.forEach(r=>members.set(r.id,{...r.data,approvato:r.approvato,_creato:r.creato||""}));
  ["members",...Object.keys(cache)].forEach(emit);
 }
 let live=null;
 function startRealtime(){if(live)return;
  live=sb.channel("srt-dati")
   .on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{if(p.eventType==="DELETE"){colOf(p.old.col).delete(p.old.id);emit(p.old.col)}else{colOf(p.new.col).set(p.new.id,p.new.data);emit(p.new.col)}})
-  .on("postgres_changes",{event:"*",schema:"public",table:"members"},p=>{if(p.eventType==="DELETE")members.delete(p.old.id);else members.set(p.new.id,{...p.new.data,approvato:p.new.approvato});emit("members")})
+  .on("postgres_changes",{event:"*",schema:"public",table:"members"},p=>{if(p.eventType==="DELETE")members.delete(p.old.id);else members.set(p.new.id,{...p.new.data,approvato:p.new.approvato,_creato:p.new.creato||""});emit("members")})
   .subscribe(st=>{if(st==="SUBSCRIBED")loadAll().catch(()=>{})});
  const pres=sb.channel("srt-online",{config:{presence:{key:S.uid}}});
  pres.on("presence",{event:"sync"},()=>{S.online=new Set(Object.keys(pres.presenceState()));render()})
@@ -457,6 +458,13 @@ function vProg(){
  <div class="card c12"><h3>Reparti</h3><div class="list">${rows.map(x=>`<div class="row" style="flex-wrap:wrap"><div style="width:190px"><b style="font-weight:600">${esc(x.r.n)}</b><br><small>${x.f}/${x.n} fatte${x.l?` · <span style="color:var(--red);font-weight:600">${x.l} in ritardo</span>`:""}</small></div><div class="grow" style="min-width:140px"><div class="bar"><i style="width:${x.p}%;background:${x.r.c}"></i></div></div><b style="width:48px;text-align:right">${x.p}%</b></div>`).join("")}</div></div>
  <div class="card c12"><h3>Task in ritardo</h3><div class="list">${late.length?late.map(t=>taskRow(t)).join(""):'<div class="empty">Nessun ritardo. Ottimo lavoro.</div>'}</div></div></div>`}
 
+function memForm(id){const m=S.members[id];if(!m||!isGestore())return;
+ openDlg(`<h2>${esc(m.nome)}</h2><label>Chi è<select id="m-t">${Object.entries(TIPI).map(([k,v])=>`<option value="${k}" ${m.tipo===k?"selected":""}>${v}</option>`).join("")}</select></label>
+ <label>Ruolo<select id="m-r">${RUOLI.map(r=>`<option ${m.ruolo===r?"selected":""}>${r}</option>`).join("")}</select></label>
+ <label>Reparto<select id="m-rep">${REPARTI.map(r=>`<option value="${r.id}" ${m.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="" ${!m.reparto?"selected":""}>Tutto il team</option></select></label>
+ <div class="acts">${id!==adminId()?'<button type="button" class="btn danger" data-x="del">Togli dal team</button>':""}<button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
+ async()=>{try{await db.doc("members/"+id).update({tipo:$("#m-t").value,ruolo:$("#m-r").value,reparto:$("#m-rep").value});toast("Salvato")}catch(x){err(x);return false}},
+ async()=>{try{await db.doc("members/"+id).delete();toast("Tolto dal team")}catch(x){err(x)}})}
 /* ----- FOTO PROFILO ----- */
 const slugN=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const FURL={},fWant=new Set();let fT=null;
@@ -479,11 +487,11 @@ async function miaFoto(file){try{const path="foto/u-"+S.uid+".jpg";await caricaF
 const onDot=u=>S.online.has(u)?'<span title="Online ora" style="position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:#30d158;border:2px solid var(--card)"></span>':"";
 function vTeam(){const ids=Object.keys(S.members).filter(u=>S.members[u].approvato);const attesa=Object.keys(S.members).filter(u=>!S.members[u].approvato);const tema=document.documentElement.dataset.theme||"auto";
  return `<div class="top"><div><h1>Team</h1><p>${ids.length} persone · ${[...S.online].filter(u=>S.members[u]).length} online ora</p></div></div>
- <div class="grid">${attesa.length?`<div class="card c12" style="box-shadow:0 0 0 2px var(--gold)"><h3>Da approvare</h3><div class="list">${attesa.map(u=>`<div class="row"><span class="av" style="background:#6e6e73">${avIn(u)}</span><div class="grow"><b style="font-weight:600">${esc(nm(u))}</b><br><small>${esc(S.members[u].tipo==="prof"?"Prof":S.members[u].ruolo||"")} · ${esc(rep(S.members[u].reparto).n)}</small></div><button class="btn danger sm" data-a="rifiuta" data-id="${esc(u)}">Rifiuta</button><button class="btn gold sm" data-a="approva" data-id="${esc(u)}">Approva</button></div>`).join("")}</div></div>`:""}
- ${[...REPARTI,{id:"",n:"Supervisione e tutto il team",c:"#6e6e73"}].map(r=>{const L=ids.filter(u=>(S.members[u].reparto||"")===r.id);return L.length?`<div class="card c6"><h3><span class="dot" style="display:inline-block;background:${r.c};margin-right:8px"></span>${esc(r.n)}</h3><div class="list">${L.map(u=>{const m=S.members[u];const aperte=S.tasks.filter(t=>(t.assignees||[]).includes(u)&&taskState(t)!=="fatta").length;return `<div class="row"><span class="av" style="background:${r.c};position:relative">${avIn(u)}${onDot(u)}</span><div class="grow"><b style="font-weight:600">${esc(m.nome)}${u===S.uid?" (tu)":""}</b>${u===adminId()?' <span class="pill prog">Admin</span>':""}<br><small>${esc(m.tipo==="prof"?"Prof · supervisione":m.ruolo)}${S.online.has(u)?" · online":""}</small></div><span class="pill">${aperte} aperte</span></div>`}).join("")}</div></div>`:""}).join("")}
+ <div class="grid">${attesa.length?`<div class="card c12" style="box-shadow:0 0 0 2px var(--gold)"><h3>Da approvare</h3><div class="list">${attesa.map(u=>`<div class="row"><span class="av" style="background:#6e6e73">${avIn(u)}</span><div class="grow"><b style="font-weight:600">${esc(nm(u))}</b><br><small>${esc(S.members[u].tipo==="prof"?"Prof":S.members[u].ruolo||"")} · ${esc(rep(S.members[u].reparto).n)}</small></div>${isGestore()?`<button class="btn danger sm" data-a="rifiuta" data-id="${esc(u)}">Rifiuta</button><button class="btn gold sm" data-a="approva" data-id="${esc(u)}">Approva</button>`:'<span class="pill">In attesa</span>'}</div>`).join("")}</div></div>`:""}
+ ${[...REPARTI,{id:"",n:"Supervisione e tutto il team",c:"#6e6e73"}].map(r=>{const L=ids.filter(u=>(S.members[u].reparto||"")===r.id);return L.length?`<div class="card c6"><h3><span class="dot" style="display:inline-block;background:${r.c};margin-right:8px"></span>${esc(r.n)}</h3><div class="list">${L.map(u=>{const m=S.members[u];const aperte=S.tasks.filter(t=>(t.assignees||[]).includes(u)&&taskState(t)!=="fatta").length;return `<div class="row" ${isGestore()&&u!==S.uid?`data-a="editmem" data-id="${esc(u)}" style="cursor:pointer"`:""}><span class="av" style="background:${r.c};position:relative">${avIn(u)}${onDot(u)}</span><div class="grow"><b style="font-weight:600">${esc(m.nome)}${u===S.uid?" (tu)":""}</b>${u===adminId()?' <span class="pill prog">Admin</span>':""}<br><small>${esc(m.tipo==="prof"?"Prof · supervisione":m.ruolo)}${S.online.has(u)?" · online":""}</small></div><span class="pill">${aperte} aperte</span></div>`}).join("")}</div></div>`:""}).join("")}
  <div class="card c6"><h3>Il tuo profilo</h3><form id="prof" style="display:flex;flex-direction:column;gap:10px"><label>Nome<input id="p-n" value="${esc(S.me.nome)}"></label>
  <label>Ruolo<select id="p-r">${RUOLI.map(r=>`<option ${S.me.ruolo===r?"selected":""}>${r}</option>`).join("")}</select></label>
- <label>Reparto<select id="p-rep">${REPARTI.map(r=>`<option value="${r.id}" ${S.me.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="" ${!S.me.reparto?"selected":""}>Tutto il team</option></select></label>
+ <label>Reparto<select id="p-rep" ${isGestore()?"":"disabled"}>${REPARTI.map(r=>`<option value="${r.id}" ${S.me.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="" ${!S.me.reparto?"selected":""}>Tutto il team</option></select>${isGestore()?"":'<small class="muted" style="font-weight:400">Il reparto lo cambia l\'amministratore.</small>'}</label>
  <div style="display:flex;gap:14px;align-items:center"><span class="av big" style="background:${rep(S.me.reparto).c}">${avIn(S.uid)}</span><label class="btn ghost sm" style="flex-direction:row;cursor:pointer">Cambia foto<input type="file" accept="image/*" id="p-foto" style="display:none"></label></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn">Salva profilo</button><button type="button" class="btn ghost" data-a="logout">Esci</button></div></form></div>
  <div class="card c6"><h3>Aspetto</h3><div class="seg">${[["auto","Automatico"],["light","Chiaro"],["dark","Scuro"]].map(([k,n])=>`<button data-a="tema" data-id="${k}" class="${tema===k?"on":""}">${n}</button>`).join("")}</div>
@@ -554,6 +562,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  case"tema":setTema(id);break;
  case"upload":uploadForm();break;
  case"fototeam":fotoTeamForm();break;
+ case"editmem":memForm(id);break;
  case"ff":S.fileFilter=id;render();break;
  case"scarica":await scarica(id);break;
  case"delfile":await confirmDel(()=>delFile(id));break;
@@ -564,7 +573,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  }}catch(x){err(x)}});
 document.addEventListener("change",e=>{if(e.target.id==="p-foto"&&e.target.files[0])miaFoto(e.target.files[0])});
 document.addEventListener("submit",async e=>{if(e.target.id!=="prof")return;e.preventDefault();
- try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,ruolo:$("#p-r").value,reparto:$("#p-rep").value});toast("Profilo salvato")}catch(x){err(x)}});
+ try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,ruolo:$("#p-r").value,...(isGestore()?{reparto:$("#p-rep").value}:{})});toast("Profilo salvato")}catch(x){err(x)}});
 function route(){const h=location.hash.slice(1);const nv=VIEWS.some(v=>v[0]===h)?h:"home";if(nv===S.view&&S.view==="lab")return;S.view=nv;render();window.scrollTo(0,0)}
 addEventListener("hashchange",route);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();S.install=e;if(S.view==="team")render()});
