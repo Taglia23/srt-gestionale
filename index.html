@@ -699,7 +699,7 @@ document.addEventListener("keydown",e=>{if(!$("#tut"))return;if(e.key==="Escape"
 function route(){const h=location.hash.slice(1);const nv=VIEWS.some(v=>v[0]===h)?h:"home";if(nv===S.view&&S.view==="lab")return;S.view=nv;render();window.scrollTo(0,0)}
 addEventListener("hashchange",route);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();S.install=e;if(S.view==="team")render()});
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{}));
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update()})}).catch(()=>{});{let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done&&!$("#dlg").open&&!$("#tut")){done=true;location.reload()}})});
 S.view=VIEWS.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):"home";
 boot().catch(e=>{console.error(e);$("#loadmsg").textContent="Qualcosa non ha funzionato nel caricamento."});
 }
