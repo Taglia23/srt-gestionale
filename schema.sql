@@ -45,10 +45,21 @@ grant select, insert, update, delete on public.members to authenticated;
 alter table public.docs enable row level security;
 alter table public.members enable row level security;
 
--- docs: solo chi è approvato legge e scrive
+-- Economia (sponsor e spese): solo reparto Sponsor, prof e admin (il primo iscritto)
+create or replace function public.puo_economia() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.members m
+    where m.id = auth.uid() and m.approvato and (
+      m.data->>'reparto' = 'sponsor' or m.data->>'tipo' = 'prof'
+      or m.id = (select id from public.members where approvato order by coalesce((data->>'dal')::bigint, 0) limit 1)
+    ));
+$$;
+grant execute on function public.puo_economia() to authenticated;
 drop policy if exists docs_team on public.docs;
 create policy docs_team on public.docs for all to authenticated
-  using (public.sono_approvato()) with check (public.sono_approvato());
+  using (public.sono_approvato() and (col not in ('sponsor','spese') or public.puo_economia()))
+  with check (public.sono_approvato() and (col not in ('sponsor','spese') or public.puo_economia()));
 
 -- members
 drop policy if exists mem_leggi on public.members;
