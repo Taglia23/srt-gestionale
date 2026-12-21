@@ -313,7 +313,8 @@ async function boot(){
  sub("file","files",(a,b)=>(b.ts||0)-(a.ts||0));
  db.collection("foto").onSnapshot(()=>render());
  db.collection("link").onSnapshot(()=>{if(S.view==="social")render()});
- db.collection("socialstat").onSnapshot(()=>{if(S.view==="social")render()});
+ db.collection("config").onSnapshot(()=>{if(S.view==="social"||S.view==="home")render()});
+ db.collection("socialstat").onSnapshot(()=>{if(S.view==="social"||S.view==="home")render()});
  db.collection("attivita").orderBy("ts","desc").limit(40).onSnapshot(s=>{S.att=s.docs.map(d=>({id:d.id,...d.data()}));render()});
  let started=false;
  sb.auth.onAuthStateChange((ev,session)=>{setTimeout(async()=>{clearTimeout(timer);
@@ -387,7 +388,7 @@ function vHome(){
  const novita=S.att.filter(a=>a.da!==S.uid&&(!(a.per||[]).length||(a.per||[]).includes(S.uid))).slice(0,6);
  const ora=new Date().getHours();const saluto=ora<13?"Buongiorno":ora<18?"Buon pomeriggio":"Buonasera";
  return `<div class="top"><div><h1>${saluto}, ${esc(S.me.nome.split(" ")[0])}</h1><p>${esc(new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))}</p></div><button class="btn" data-a="newtask">+ Nuova task</button></div>
- <div class="grid">${hero()}
+ <div class="grid">${hero()}${promemoriaSocial()}
  <div class="card c8"><h3>Le tue task</h3><div class="list">${mie.length?mie.map(x=>taskRow(x,true)).join(""):'<div class="empty">Nessuna task aperta per te.</div>'}</div></div>
  <div class="card c4"><h3>Prossimi impegni</h3><div class="list">${prossimi.length?prossimi.map(e=>`<div class="row"><span class="dot" style="background:${e.k==="g"?"var(--gold)":rep(e.reparto).c}"></span><div class="grow"><b style="font-weight:600">${esc(e.titolo)}</b><br><small>${esc(fmtRange(e.data,e.dataFine))}${e.ora?" · "+esc(e.ora):""}</small></div></div>`).join(""):'<div class="empty">Niente in programma.</div>'}</div></div>
  <div class="card c12"><h3>Novità</h3><div class="list">${novita.length?novita.map(a=>`<div class="row"><span class="av" style="background:${avCol(a.da)}">${avIn(a.da)}</span><div class="grow">${esc(a.testo)}<br><small>${esc(new Date(a.ts).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</small></div></div>`).join(""):'<div class="empty">Ancora nessuna novità.</div>'}</div></div>
@@ -549,13 +550,26 @@ function chartFollower(L,ps){const W=640,H=220,P={l:44,r:14,t:14,b:26};const pts
  const lines=ps.map(k=>{const s=pts.filter(x=>x.piatt===k);if(!s.length)return"";const c=SPC[k];return `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${s.map(x=>X(x.data)+","+Y(+x.follower)).join(" ")}"/>${s.map(x=>`<circle cx="${X(x.data)}" cy="${Y(+x.follower)}" r="3.5" fill="${c}"><title>${SPN[k]} ${esc(fmtD(x.data))}: ${nfmt(x.follower)}</title></circle>`).join("")}`}).join("");
  const lab=`<text x="${P.l}" y="${H-6}" font-size="11" fill="var(--sub)">${esc(fmtD(ds[0]))}</text><text x="${W-P.r}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--sub)">${esc(fmtD(ds[ds.length-1]))}</text>`;
  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Follower nel tempo">${grid}${lines}${lab}</svg><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">${ps.map(k=>`<span class="muted" style="display:flex;gap:6px;align-items:center"><span class="dot" style="background:${SPC[k]}"></span>${SPN[k]}</span>`).join("")}</div>`}
+function crescitaMese(k,ym){const L=statList().filter(x=>x.piatt===k&&x.follower!=null&&x.follower!=="");const prima=L.filter(x=>x.data<ym+"-01");const nel=L.filter(x=>x.data.startsWith(ym));if(!nel.length)return null;const fine=+nel[nel.length-1].follower;const ini=prima.length?+prima[prima.length-1].follower:+nel[0].follower;return fine-ini}
+const meseNome=ym=>parseD(ym+"-01").toLocaleDateString("it-IT",{month:"long"});
+const freqSoc=()=>colOf("config").get("social")?.freq||"settimana";
+function crescitaDal(k,da){const L=statList().filter(x=>x.piatt===k&&x.follower!=null&&x.follower!=="");if(L.length<2)return null;const u=L[L.length-1];const base=[...L].reverse().find(x=>x.data<=da)||L[0];return base===u?null:(+u.follower)-(+base.follower)}
+function promemoriaSocial(){if(!canSee("social"))return"";const f=freqSoc(),L=statList(),t=today();const ultima=L.length?L[L.length-1].data:null;
+ const d=new Date();const setteFa=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-7));
+ const daFare=f==="mese"?!L.some(x=>x.data.startsWith(t.slice(0,7))):!ultima||ultima<=setteFa;if(!daFare)return"";
+ let sum=null,quando="";if(f==="mese"){const pm=ymd(new Date(d.getFullYear(),d.getMonth()-1,1)).slice(0,7);const tot=spAttive().map(k=>crescitaMese(k,pm)).filter(x=>x!=null);if(tot.length){sum=tot.reduce((a,b)=>a+b,0);quando="A "+meseNome(pm)}}
+ else{const tot=spAttive().map(k=>crescitaDal(k,ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-14)))).filter(x=>x!=null);if(tot.length){sum=tot.reduce((a,b)=>a+b,0);quando="Nelle ultime due settimane"}}
+ return `<div class="card c12" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:0 0 0 2px var(--gold)">${brandIcon("instagram",44)}<div class="grow" style="flex:1;min-width:200px"><b>Promemoria ${f==="mese"?"del mese":"della settimana"}: aggiorna i numeri dei social</b><br><small class="muted">${sum!=null?`${quando} i follower sono cresciuti di <b style="color:${sum>=0?"var(--green)":"var(--red)"}">${sum>=0?"+":""}${nfmt(sum)}</b>. `:""}${ultima?"Ultimo aggiornamento: "+esc(fmtD(ultima))+".":"Non avete ancora segnato nessun numero."}</small></div><a class="btn gold sm" href="#social" onclick="S_socStat()">Aggiorna ora</a></div>`}
 function vStats(){const L=statList(),ps=spAttive();
  const card=k=>{const s=L.filter(x=>x.piatt===k);const u=s[s.length-1],pr=s[s.length-2];const d=u&&pr&&u.follower!=null&&pr.follower!=null?(+u.follower)-(+pr.follower):null;
   return `<div class="card c4"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${brandIcon(k,40)}<b>${SPN[k]}</b></div><div class="stat">${nfmt(u?.follower)}</div><small class="muted">follower${d!=null?` · <b style="color:${d>=0?"var(--green)":"var(--red)"}">${d>=0?"▲ +":"▼ "}${nfmt(d)}</b> dall'ultima volta`:""}</small>
   <div style="display:flex;gap:18px;margin-top:12px"><div><b>${nfmt(u?.views)}</b><br><small class="muted">visualizzazioni</small></div><div><b>${nfmt(u?.like)}</b><br><small class="muted">like</small></div></div>
-  ${u?`<small class="muted" style="display:block;margin-top:10px">Aggiornato ${esc(fmtD(u.data))}</small>`:""}</div>`};
- return `<div class="grid">${ps.map(card).join("")}
+  ${(()=>{const ym=today().slice(0,7),c=crescitaMese(k,ym);return c!=null?`<small class="muted" style="display:block;margin-top:10px">Questo mese: <b style="color:${c>=0?"var(--green)":"var(--red)"}">${c>=0?"+":""}${nfmt(c)}</b> follower</small>`:""})()}
+  ${u?`<small class="muted" style="display:block;margin-top:4px">Aggiornato ${esc(fmtD(u.data))}</small>`:""}</div>`};
+ const f=freqSoc();
+ return `<div class="grid"><div class="c12" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="muted">Promemoria in Home:</span><div class="seg"><button data-a="socfreq" data-id="settimana" class="${f==="settimana"?"on":""}">Ogni settimana</button><button data-a="socfreq" data-id="mese" class="${f==="mese"?"on":""}">Ogni mese</button></div></div>${ps.map(card).join("")}
  <div class="card c12"><h3>Follower nel tempo</h3>${chartFollower(L,ps)}</div>
+ ${(()=>{const mesi=[...new Set(L.map(x=>x.data.slice(0,7)))].sort().reverse().slice(0,6);if(!mesi.length)return"";return `<div class="card c12"><h3>Crescita mese per mese</h3><div class="scroll"><table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums"><thead><tr><th style="text-align:left;padding:8px 6px;color:var(--sub);font-weight:500">Mese</th>${ps.map(k=>`<th style="text-align:right;padding:8px 6px;color:var(--sub);font-weight:500">${SPN[k]}</th>`).join("")}</tr></thead><tbody>${mesi.map(m=>`<tr style="border-top:1px solid var(--line)"><td style="padding:10px 6px;text-transform:capitalize">${esc(parseD(m+"-01").toLocaleDateString("it-IT",{month:"long",year:"numeric"}))}</td>${ps.map(k=>{const c=crescitaMese(k,m);return `<td style="text-align:right;padding:10px 6px;font-weight:600;color:${c==null?"var(--sub)":c>=0?"var(--green)":"var(--red)"}">${c==null?"–":(c>=0?"+":"")+nfmt(c)}</td>`}).join("")}</tr>`).join("")}</tbody></table></div></div>`})()}
  <div class="card c12"><h3>Storico</h3><div class="list">${L.length?L.slice().reverse().slice(0,30).map(x=>`<div class="row">${brandIcon(x.piatt,30)}<div class="grow"><b style="font-weight:600">${SPN[x.piatt]||x.piatt} · ${esc(fmtD(x.data))}</b><br><small>${nfmt(x.follower)} follower · ${nfmt(x.views)} visualizzazioni · ${nfmt(x.like)} like${x.note?" · "+esc(x.note):""}</small></div><button class="btn danger sm" data-a="delstat" data-id="${esc(x.id)}" aria-label="Elimina">✕</button></div>`).join(""):'<div class="empty">Ancora nessun dato. Premi “Aggiorna i numeri” e copia follower e visualizzazioni dalle app.</div>'}</div>
  <p class="note">Collegamento automatico: Instagram, Facebook e TikTok danno i numeri solo ad app approvate da loro e con un server. Si può fare più avanti; per ora i numeri si copiano dalle statistiche delle app una volta a settimana.</p></div></div>`}
 function statForm(){const ps=spAttive();openDlg(`<h2>Aggiorna i numeri</h2><p class="muted" style="margin:0">Copiali dalle statistiche di ogni app. Lascia vuoto quello che non hai.</p>
@@ -674,6 +688,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  case"tutorial":tutorial();break;
  case"soctab":S.socTab=id;render();break;
  case"newstat":statForm();break;
+ case"socfreq":await db.doc("config/social").set({...(colOf("config").get("social")||{}),freq:id});render();break;
  case"delstat":await confirmDel(()=>db.doc("socialstat/"+id).delete());break;
  case"resetmenu":{const cur=members.get(S.uid);const d=memRow(S.uid,cur).data;delete d.menu;await sb.from("members").update({data:d}).eq("id",S.uid).then(chk);members.set(S.uid,{...d,approvato:cur.approvato,_creato:cur._creato});emit("members");toast("Ordine ripristinato")}break;
  case"editlink":linkForm({id,...colOf("link").get(id)});break;
@@ -689,6 +704,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
 document.addEventListener("change",e=>{if(e.target.id==="p-foto"&&e.target.files[0])miaFoto(e.target.files[0])});
 document.addEventListener("submit",async e=>{if(e.target.id!=="prof")return;e.preventDefault();
  try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,ruoli:ruoliLetti("p-ruoli"),ruolo:ruoliLetti("p-ruoli")[0]||"Altro",...(isGestore()?{reparto:$("#p-rep").value}:{})});toast("Profilo salvato")}catch(x){err(x)}});
+window.S_socStat=()=>{S.socTab="stat"};
 /* ===== TUTORIAL (prima volta) ===== */
 const TUT=()=>{const n=esc((S.me?.nome||"").split(" ")[0]);const st=[
  {v:"home",ic:"logo",t:`Benvenuto nel team, ${n}!`,d:"Questo è il gestionale del Sarrocchi Racing Team: task, calendario, file e tutto il resto in un posto solo. In un minuto ti faccio vedere come funziona."},
