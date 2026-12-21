@@ -37,6 +37,11 @@ end $$;
 grant execute on function public.sono_approvato() to authenticated;
 grant execute on function public.diventa_primo_admin() to authenticated;
 
+-- Permessi di base per chi ha fatto l'accesso (le regole sotto decidono cosa vede)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select, insert, update, delete on public.members to authenticated;
+
 alter table public.docs enable row level security;
 alter table public.members enable row level security;
 
