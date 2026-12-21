@@ -181,8 +181,9 @@ const REPARTI=[
  {id:"social",n:"Social e content",c:"#c9971f"},
  {id:"sito",n:"Sito web",c:"#1e7a3c"},
  {id:"sponsor",n:"Sponsor e marketing",c:"#c4141e"},
- {id:"produzione",n:"Produzione",c:"#8a6d3b"}];
-const RUOLI=["Progettista","Aerodinamica","Produzione","Social media","Sito web","Sponsor e marketing","Team manager","Altro"];
+ {id:"produzione",n:"Produzione",c:"#8a6d3b"},
+ {id:"portfolio",n:"Portfolio e documentazione",c:"#0f766e"}];
+const RUOLI=["Progettista","Aerodinamica","Produzione","Portfolio e documentazione","Social media","Sito web","Sponsor e marketing","Team manager","Altro"];
 const ruoliDi=m=>{const r=Array.isArray(m?.ruoli)&&m.ruoli.length?m.ruoli:(m?.ruolo?[m.ruolo]:[]);return r.map(x=>x==="CAD / Fusion"?"Progettista":x).filter((x,i,a)=>a.indexOf(x)===i)};
 const ruoliTxt=m=>ruoliDi(m).join(" · ")||"—";
 const ruoliPick=(name,sel)=>`<div class="people">${RUOLI.map(r=>`<label><input type="checkbox" name="${name}" value="${r}" ${sel.includes(r)?"checked":""}>${r}</label>`).join("")}</div>`;
@@ -235,7 +236,7 @@ function ordina(list){const o=S.me?.menu;if(!Array.isArray(o))return list;const 
 function adminId(){const a=Object.entries(S.members).filter(([,m])=>m.approvato).sort((x,y)=>String(x[1]._creato||"").localeCompare(String(y[1]._creato||""))||x[0].localeCompare(y[0]));return a[0]?.[0]}
 const isGestore=()=>!!S.me?.approvato&&(isAdmin()||isProf());
 const isAdmin=()=>S.uid&&adminId()===S.uid;
-function canSee(v){const r=S.me?.reparto;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();const R=ruoliDi(S.me);if(v==="lab")return r==="design"||r==="produzione"||R.some(x=>["Progettista","Aerodinamica","Produzione"].includes(x))||isProf()||isAdmin();if(v==="social")return r==="social"||r==="sito"||r==="sponsor"||R.some(x=>["Social media","Sito web","Sponsor e marketing"].includes(x))||isProf()||isAdmin();return true}
+function canSee(v){const r=S.me?.reparto;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();const R=ruoliDi(S.me);if(v==="lab")return r==="design"||r==="produzione"||r==="portfolio"||R.some(x=>["Progettista","Aerodinamica","Produzione","Portfolio e documentazione"].includes(x))||isProf()||isAdmin();if(v==="social")return r==="social"||r==="sito"||r==="sponsor"||R.some(x=>["Social media","Sito web","Sponsor e marketing"].includes(x))||isProf()||isAdmin();return true}
 
 /* ===== dati: Supabase (tabelle docs e members) ===== */
 const cache={},members=new Map(),subs=[];
