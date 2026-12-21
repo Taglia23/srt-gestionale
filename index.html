@@ -70,6 +70,19 @@ main{padding:calc(28px + env(safe-area-inset-top)) clamp(16px,4vw,44px) 110px;ma
 .btn{border:0;border-radius:999px;padding:11px 18px;min-height:44px;font-weight:600;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;gap:8px}
 .btn.gold{background:var(--gold);color:#000}
 a.btn{text-decoration:none}
+#tut{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:flex-end;padding:24px;animation:tin .25s}
+@keyframes tin{from{opacity:0}}
+.tutbox{width:min(420px,100%);background:var(--card);color:var(--ink);border-radius:24px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;animation:tup .3s}
+@keyframes tup{from{transform:translateY(16px);opacity:0}}
+.tutbox h2{font-size:24px}.tutbox p{margin:0;color:var(--sub);font-size:16px}
+.tuticon{width:64px;height:64px;border-radius:18px;background:var(--card2);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line)}
+.tuticon svg{width:30px;height:30px}
+.tutstep{font-size:13px;font-weight:600;color:var(--gold2)}
+.tutdots{display:flex;gap:6px;margin:4px 0}.tutdots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:width .2s}.tutdots i.on{width:22px;background:var(--gold)}
+.tutacts{display:flex;gap:8px;align-items:center;margin-top:6px}
+.nav a.tglow,#tabs a.tglow{position:relative;z-index:21;box-shadow:0 0 0 3px var(--gold);border-radius:12px;background:var(--card);color:var(--ink)}
+@media(max-width:900px){#tut{align-items:flex-end;justify-content:center;padding:12px 12px calc(84px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){#tut,.tutbox{animation:none}}
 .bico{display:inline-grid;place-items:center;border-radius:16px;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .bico b{color:#fff;font-size:20px;font-weight:800}
 .lcard{display:flex;flex-direction:column;gap:12px}
@@ -311,6 +324,7 @@ function render(){
  if(!S.me){if(!$("#reg"))renderWelcome();return}
  if(!S.me.approvato){renderPending();return}
  const root=$("#root");
+ if(!root.querySelector(".app")&&!S.me.tutorial&&!S._tutShown){S._tutShown=true;setTimeout(tutorial,400)}
  if(!root.querySelector(".app")){root.innerHTML=`<div class="app"><nav class="side"><div class="brand"><div class="logo"><img src="${LOGO}" alt=""></div><div><b>Sarrocchi Racing Team</b><small>Gestionale</small></div></div><div class="nav" id="nav"></div><div class="me" id="mebox"></div></nav><main id="main"></main><nav class="tabs" id="tabs"></nav></div>`}
  if(!canSee(S.view)){S.view="home"}
  const vs=VIEWS.filter(v=>canSee(v[0]));
@@ -547,6 +561,7 @@ function vTeam(){const ids=Object.keys(S.members).filter(u=>S.members[u].approva
  <div class="card c6"><h3>Aspetto</h3><div class="seg">${[["auto","Automatico"],["light","Chiaro"],["dark","Scuro"]].map(([k,n])=>`<button data-a="tema" data-id="${k}" class="${tema===k?"on":""}">${n}</button>`).join("")}</div>
  ${isAdmin()||isProf()?`<h3 style="margin-top:22px">Foto del team</h3><p class="note" style="margin:0 0 10px">${colOf("foto").size} foto caricate. Chiama ogni file come la persona e si associa da solo.</p><button class="btn ghost sm" data-a="fototeam">Carica foto del team</button>`:""}
  ${S.me.menu?'<h3 style="margin-top:22px">Menu</h3><button class="btn ghost sm" data-a="resetmenu">Ripristina l\'ordine del menu</button>':""}
+ <h3 style="margin-top:22px">Tutorial</h3><button class="btn ghost sm" data-a="tutorial">Rivedi il tutorial</button>
  <h3 style="margin-top:22px">Installa l'app</h3><p class="note" style="margin:0">iPhone: apri il sito in Safari, tocca Condividi e poi “Aggiungi alla schermata Home”.<br>Android e PC: in Chrome o Edge, menu ⋮ e poi “Installa app”.</p>${S.install?'<button class="btn gold sm" data-a="install" style="margin-top:10px">Installa ora</button>':""}</div></div>`}
 
 /* ----- FILE ----- */
@@ -617,6 +632,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  case"fototeam":fotoTeamForm();break;
  case"editmem":memForm(id);break;
  case"newlink":linkForm();break;
+ case"tutorial":tutorial();break;
  case"resetmenu":{const cur=members.get(S.uid);const d=memRow(S.uid,cur).data;delete d.menu;await sb.from("members").update({data:d}).eq("id",S.uid).then(chk);members.set(S.uid,{...d,approvato:cur.approvato,_creato:cur._creato});emit("members");toast("Ordine ripristinato")}break;
  case"editlink":linkForm({id,...colOf("link").get(id)});break;
  case"copialink":try{await navigator.clipboard.writeText(colOf("link").get(id)?.url||"");toast("Link copiato")}catch(x){toast("Non riesco a copiare")}break;
@@ -631,6 +647,39 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
 document.addEventListener("change",e=>{if(e.target.id==="p-foto"&&e.target.files[0])miaFoto(e.target.files[0])});
 document.addEventListener("submit",async e=>{if(e.target.id!=="prof")return;e.preventDefault();
  try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,ruolo:$("#p-r").value,...(isGestore()?{reparto:$("#p-rep").value}:{})});toast("Profilo salvato")}catch(x){err(x)}});
+/* ===== TUTORIAL (prima volta) ===== */
+const TUT=()=>{const n=esc((S.me?.nome||"").split(" ")[0]);const st=[
+ {v:"home",ic:"logo",t:`Benvenuto nel team, ${n}!`,d:"Questo è il gestionale del Sarrocchi Racing Team: task, calendario, file e tutto il resto in un posto solo. In un minuto ti faccio vedere come funziona."},
+ {v:"home",ic:I.home,t:"Home",d:"Appena entri vedi quanto manca alla prossima gara, le tue task da fare, i prossimi impegni e le novità del team, tipo chi ha finito un lavoro."},
+ {v:"task",ic:I.task,t:"Task",d:"Ogni lavoro è una task: chi la fa, entro quando, in che reparto. Si può assegnare a più persone. Quando hai finito tocca il cerchio: gli altri ricevono la notifica. Le task in ritardo diventano rosse."},
+ {v:"calendario",ic:I.cal,t:"Calendario",d:"Riunioni, scadenze e gare, con i colori dei reparti. Tocca un giorno per vedere cosa c'è. Una gara o un impegno può durare più giorni con “+ Più giorni”."},
+ {v:"file",ic:I.file,t:"File",d:"Qui carichi file di Fusion, risultati, foto: fino a 50 MB l'uno. Puoi collegarli a una task, così chi ci lavora riceve la notifica. Basta file persi su WhatsApp."},
+ {v:"lab",ic:I.lab,t:"Lab ANSYS",d:"Il banco prove aerodinamica: salvi le simulazioni con Cd, Cl, resistenza e screenshot, e confronti i pezzi in classifica. Lo vede il reparto Design."},
+ {v:"social",ic:I.social,t:"Social e link",d:"Le pagine del team a portata di tocco: Instagram, TikTok, Facebook, il sito. Tocca una scheda per aprirla."},
+ {v:"economia",ic:I.eco,t:"Economia",d:"Quanto ha dato ogni sponsor e dove sono andati i soldi. A fine anno il resoconto per lo sponsor si copia con un tocco. È protetta: la vedono solo il reparto Sponsor, la prof e l'admin."},
+ {v:"avanzamento",ic:I.prog,t:"Avanzamento",d:isProf()?"La sua pagina, prof: la percentuale di lavoro fatto per ogni reparto, le task in ritardo e i giorni alla gara. In dieci secondi vede come siamo messi.":"A che punto è ogni reparto, le task in ritardo e i giorni alla gara. È la pagina che guarda la prof."},
+ {v:"team",ic:I.team,t:"Team e profilo",d:"Chi c'è in ogni reparto e chi è online. Qui cambi la tua foto, il tema chiaro o scuro e l'ordine del menu."+(isGestore()?" Da qui approvi anche chi si registra.":"")},
+ {v:"home",ic:"app",t:"Mettilo sul telefono",d:"Su iPhone: apri il sito in Safari, Condividi e poi “Aggiungi alla schermata Home”. Su Android e PC: menu ⋮ e “Installa app”. Così lo apri come un'app vera."}];
+ return st.filter(x=>canSee(x.v))};
+let tutI=0,tutL=null;
+function tutorial(){tutL=TUT();tutI=0;let el=$("#tut");if(!el){el=document.createElement("div");el.id="tut";document.body.appendChild(el)}drawTut()}
+function drawTut(){const el=$("#tut");if(!el)return;const s=tutL[tutI],last=tutI===tutL.length-1;
+ if(location.hash.slice(1)!==s.v&&canSee(s.v))location.hash=s.v;
+ document.querySelectorAll("#nav a.tglow,#tabs a.tglow").forEach(a=>a.classList.remove("tglow"));
+ setTimeout(()=>{const a=document.querySelector(`#nav a[data-v="${s.v}"]`)||document.querySelector(`#tabs a[href="#${s.v}"]`)||(["lab","social","economia","avanzamento","team"].includes(s.v)?document.querySelector('#tabs a[href="#altro"]'):null);if(a&&tutI>0)a.classList.add("tglow")},60);
+ const icon=s.ic==="logo"?`<img src="${LOGO}" alt="" style="width:54px;height:54px">`:s.ic==="app"?`<img src="icon-192.png" alt="" style="width:54px;height:54px;border-radius:14px">`:s.ic;
+ el.innerHTML=`<div class="tutbox" role="dialog" aria-modal="true" aria-label="Tutorial"><div class="tuticon">${icon}</div>
+ <div class="tutstep">${tutI+1} di ${tutL.length}</div><h2>${s.t}</h2><p>${s.d}</p>
+ <div class="tutdots">${tutL.map((_,i)=>`<i class="${i===tutI?"on":""}"></i>`).join("")}</div>
+ <div class="tutacts"><button class="btn ghost sm" data-t="skip">${last?"":"Salta"}</button><span style="flex:1"></span>${tutI?'<button class="btn ghost" data-t="prev">Indietro</button>':""}<button class="btn ${last?"gold":""}" data-t="next">${last?"Inizia!":"Avanti"}</button></div></div>`;
+ if(last)el.querySelector('[data-t=skip]').style.visibility="hidden";
+ el.querySelector('[data-t=next]').focus()}
+async function endTut(){$("#tut")?.remove();document.querySelectorAll(".tglow").forEach(a=>a.classList.remove("tglow"));location.hash="home";
+ if(!S.me?.tutorial){S.me.tutorial=Date.now();try{await db.doc("members/"+S.uid).update({tutorial:S.me.tutorial})}catch(x){}}}
+document.addEventListener("click",e=>{const b=e.target.closest("#tut [data-t]");if(!b)return;const t=b.dataset.t;
+ if(t==="next"){if(tutI<tutL.length-1){tutI++;drawTut()}else endTut()}else if(t==="prev"){tutI=Math.max(0,tutI-1);drawTut()}else if(t==="skip")endTut()});
+document.addEventListener("keydown",e=>{if(!$("#tut"))return;if(e.key==="Escape")endTut();else if(e.key==="ArrowRight")$("#tut [data-t=next]")?.click();else if(e.key==="ArrowLeft")$("#tut [data-t=prev]")?.click()});
+
 /* ===== menu riordinabile trascinando ===== */
 {let st=null;const nav=()=>$("#nav");
  document.addEventListener("pointerdown",e=>{const a=e.target.closest("#nav a[data-v]");if(!a||e.button>0)return;st={a,y0:e.clientY,id:e.pointerId,on:false,t:setTimeout(()=>{if(st&&!st.on)start()},e.pointerType==="mouse"?999999:350)}});
