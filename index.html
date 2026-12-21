@@ -231,7 +231,7 @@ I.file='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 I.more='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
 I.social='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 I.lab='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>';
-const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["lab","Lab ANSYS",I.lab],["social","Social e link",I.social],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
+const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["lab","Lab ANSYS",I.lab],["social","Social e content",I.social],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
 function ordina(list){const o=S.me?.menu;if(!Array.isArray(o))return list;const pos=id=>{const i=o.indexOf(id);return i<0?999:i};return list.slice().sort((a,b)=>pos(a[0])-pos(b[0]))}
 function adminId(){const a=Object.entries(S.members).filter(([,m])=>m.approvato).sort((x,y)=>String(x[1]._creato||"").localeCompare(String(y[1]._creato||""))||x[0].localeCompare(y[0]));return a[0]?.[0]}
 const isGestore=()=>!!S.me?.approvato&&(isAdmin()||isProf());
@@ -313,6 +313,7 @@ async function boot(){
  sub("file","files",(a,b)=>(b.ts||0)-(a.ts||0));
  db.collection("foto").onSnapshot(()=>render());
  db.collection("link").onSnapshot(()=>{if(S.view==="social")render()});
+ db.collection("socialstat").onSnapshot(()=>{if(S.view==="social")render()});
  db.collection("attivita").orderBy("ts","desc").limit(40).onSnapshot(s=>{S.att=s.docs.map(d=>({id:d.id,...d.data()}));render()});
  let started=false;
  sb.auth.onAuthStateChange((ev,session)=>{setTimeout(async()=>{clearTimeout(timer);
@@ -521,9 +522,10 @@ function linkCard(l){const p=piatt(l.url);const host=(()=>{try{return new URL(l.
  return `<div class="card c4 lcard">${okUrl(l.url)?`<a class="lmain" href="${esc(l.url)}" target="_blank" rel="noopener">`:'<div class="lmain">'}${brandIcon(p[0],56)}<div class="grow"><b style="font-size:17px">${esc(l.nome||p[1])}</b><br><small class="muted" style="overflow-wrap:anywhere">${esc(["instagram","tiktok","x","youtube"].includes(p[0])?handle:host)}</small></div><span class="muted" style="font-size:22px">›</span>${okUrl(l.url)?"</a>":"</div>"}
  ${l.nota?`<small class="muted">${esc(l.nota)}</small>`:""}
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-a="copialink" data-id="${esc(l.id)}">Copia link</button><button class="btn ghost sm" data-a="editlink" data-id="${esc(l.id)}">Modifica</button></div></div>`}
-function vSocial(){const L=[...colOf("link")].map(([id,d])=>({id,...d})).sort((a,b)=>(a.ordine??99)-(b.ordine??99)||String(a.nome).localeCompare(String(b.nome)));
- return `<div class="top"><div><h1>Social e link</h1><p>Le pagine del team a portata di tocco.</p></div><button class="btn" data-a="newlink">+ Aggiungi link</button></div>
- <div class="grid">${L.length?L.map(linkCard).join(""):`<div class="card c12"><div class="empty">Nessun link ancora. Aggiungi Instagram, TikTok, Facebook, YouTube e il sito del team con “Aggiungi link”.</div></div>`}</div>`}
+function vSocial(){const tab=S.socTab||"stat";const L=[...colOf("link")].map(([id,d])=>({id,...d})).sort((a,b)=>(a.ordine??99)-(b.ordine??99)||String(a.nome).localeCompare(String(b.nome)));
+ return `<div class="top"><div><h1>Social e content</h1><p>Come vanno le pagine del team, e i link per aprirle.</p></div>${tab==="stat"?'<button class="btn" data-a="newstat">+ Aggiorna i numeri</button>':'<button class="btn" data-a="newlink">+ Aggiungi link</button>'}</div>
+ <div class="seg" style="margin-bottom:16px"><button data-a="soctab" data-id="stat" class="${tab==="stat"?"on":""}">Statistiche</button><button data-a="soctab" data-id="link" class="${tab==="link"?"on":""}">Link</button></div>
+ ${tab==="stat"?vStats():`<div class="grid">${L.length?L.map(linkCard).join(""):`<div class="card c12"><div class="empty">Nessun link ancora. Aggiungi Instagram, TikTok, Facebook, YouTube e il sito del team con “Aggiungi link”.</div></div>`}</div>`}`}
 function linkForm(l){l=l||{};openDlg(`<h2>${l.id?"Modifica link":"Nuovo link"}</h2>
  <label>Indirizzo<input id="l-u" type="text" inputmode="url" autocapitalize="off" required placeholder="https://www.instagram.com/..." value="${esc(l.url||"")}"></label>
  <label>Nome<input id="l-n" placeholder="Es. Instagram SRT" value="${esc(l.nome||"")}"></label>
@@ -534,6 +536,37 @@ function linkForm(l){l=l||{};openDlg(`<h2>${l.id?"Modifica link":"Nuovo link"}</
   const d={url:u,nome:$("#l-n").value.trim()||piatt(u)[1],nota:$("#l-t").value.trim(),ordine:l.ordine??PIATT.indexOf(piatt(u))};
   try{if(l.id)await db.doc("link/"+l.id).set(d);else await db.collection("link").add(d);toast("Salvato")}catch(x){err(x);return false}},
  async()=>{try{await db.doc("link/"+l.id).delete();toast("Eliminato")}catch(x){err(x)}})}
+
+/* ----- SOCIAL: STATISTICHE ----- */
+const SP=["instagram","tiktok","facebook","youtube"];const SPN={instagram:"Instagram",tiktok:"TikTok",facebook:"Facebook",youtube:"YouTube"};const SPC={instagram:"#d6249f",tiktok:"#111",facebook:"#0866FF",youtube:"#FF0000"};
+const nfmt=n=>n==null||n===""?"–":Number(n)>=10000?(Number(n)/1000).toLocaleString("it-IT",{maximumFractionDigits:1})+"k":Number(n).toLocaleString("it-IT");
+function statList(){return [...colOf("socialstat")].map(([id,d])=>({id,...d})).sort((a,b)=>String(a.data).localeCompare(String(b.data)))}
+function spAttive(){const fromLinks=[...colOf("link").values()].map(l=>piatt(l.url)[0]).filter(k=>SP.includes(k));const fromStats=statList().map(x=>x.piatt);const a=SP.filter(k=>fromLinks.includes(k)||fromStats.includes(k));return a.length?a:["instagram","tiktok","facebook"]}
+function chartFollower(L,ps){const W=640,H=220,P={l:44,r:14,t:14,b:26};const pts=L.filter(x=>x.follower!=null&&x.follower!=="");if(pts.length<2)return '<div class="empty">Il grafico compare dalla seconda volta che aggiorni i numeri.</div>';
+ const ds=[...new Set(pts.map(x=>x.data))].sort();const t0=parseD(ds[0]).getTime(),t1=parseD(ds[ds.length-1]).getTime()||t0+1;const mx=Math.max(...pts.map(x=>+x.follower))*1.1||1;
+ const X=d=>P.l+(t1===t0?0:(parseD(d).getTime()-t0)/(t1-t0))*(W-P.l-P.r),Y=v=>H-P.b-(v/mx)*(H-P.t-P.b);
+ const grid=[0,.5,1].map(f=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(mx*f/1.1)}" y2="${Y(mx*f/1.1)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(mx*f/1.1)+4}" text-anchor="end" font-size="11" fill="var(--sub)">${nfmt(Math.round(mx*f/1.1))}</text>`).join("");
+ const lines=ps.map(k=>{const s=pts.filter(x=>x.piatt===k);if(!s.length)return"";const c=SPC[k];return `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${s.map(x=>X(x.data)+","+Y(+x.follower)).join(" ")}"/>${s.map(x=>`<circle cx="${X(x.data)}" cy="${Y(+x.follower)}" r="3.5" fill="${c}"><title>${SPN[k]} ${esc(fmtD(x.data))}: ${nfmt(x.follower)}</title></circle>`).join("")}`}).join("");
+ const lab=`<text x="${P.l}" y="${H-6}" font-size="11" fill="var(--sub)">${esc(fmtD(ds[0]))}</text><text x="${W-P.r}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--sub)">${esc(fmtD(ds[ds.length-1]))}</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Follower nel tempo">${grid}${lines}${lab}</svg><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">${ps.map(k=>`<span class="muted" style="display:flex;gap:6px;align-items:center"><span class="dot" style="background:${SPC[k]}"></span>${SPN[k]}</span>`).join("")}</div>`}
+function vStats(){const L=statList(),ps=spAttive();
+ const card=k=>{const s=L.filter(x=>x.piatt===k);const u=s[s.length-1],pr=s[s.length-2];const d=u&&pr&&u.follower!=null&&pr.follower!=null?(+u.follower)-(+pr.follower):null;
+  return `<div class="card c4"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${brandIcon(k,40)}<b>${SPN[k]}</b></div><div class="stat">${nfmt(u?.follower)}</div><small class="muted">follower${d!=null?` · <b style="color:${d>=0?"var(--green)":"var(--red)"}">${d>=0?"▲ +":"▼ "}${nfmt(d)}</b> dall'ultima volta`:""}</small>
+  <div style="display:flex;gap:18px;margin-top:12px"><div><b>${nfmt(u?.views)}</b><br><small class="muted">visualizzazioni</small></div><div><b>${nfmt(u?.like)}</b><br><small class="muted">like</small></div></div>
+  ${u?`<small class="muted" style="display:block;margin-top:10px">Aggiornato ${esc(fmtD(u.data))}</small>`:""}</div>`};
+ return `<div class="grid">${ps.map(card).join("")}
+ <div class="card c12"><h3>Follower nel tempo</h3>${chartFollower(L,ps)}</div>
+ <div class="card c12"><h3>Storico</h3><div class="list">${L.length?L.slice().reverse().slice(0,30).map(x=>`<div class="row">${brandIcon(x.piatt,30)}<div class="grow"><b style="font-weight:600">${SPN[x.piatt]||x.piatt} · ${esc(fmtD(x.data))}</b><br><small>${nfmt(x.follower)} follower · ${nfmt(x.views)} visualizzazioni · ${nfmt(x.like)} like${x.note?" · "+esc(x.note):""}</small></div><button class="btn danger sm" data-a="delstat" data-id="${esc(x.id)}" aria-label="Elimina">✕</button></div>`).join(""):'<div class="empty">Ancora nessun dato. Premi “Aggiorna i numeri” e copia follower e visualizzazioni dalle app.</div>'}</div>
+ <p class="note">Collegamento automatico: Instagram, Facebook e TikTok danno i numeri solo ad app approvate da loro e con un server. Si può fare più avanti; per ora i numeri si copiano dalle statistiche delle app una volta a settimana.</p></div></div>`}
+function statForm(){const ps=spAttive();openDlg(`<h2>Aggiorna i numeri</h2><p class="muted" style="margin:0">Copiali dalle statistiche di ogni app. Lascia vuoto quello che non hai.</p>
+ <label>Data<input type="date" id="st-d" value="${today()}"></label>
+ ${ps.map(k=>`<div style="display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px;align-items:end">${brandIcon(k,36)}<label>Follower<input id="st-${k}-f" inputmode="numeric"></label><label>Visual.<input id="st-${k}-v" inputmode="numeric"></label><label>Like<input id="st-${k}-l" inputmode="numeric"></label></div>`).join("")}
+ <label>Nota (facoltativa)<input id="st-n" placeholder="Es. reel della macchina andato forte"></label>
+ <div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
+ async()=>{const d=$("#st-d").value||today();const num=v=>{v=String(v).replace(/[.\s]/g,"").replace(",",".").toLowerCase();if(!v)return null;const k=v.endsWith("k");const n=parseFloat(v);return isFinite(n)?Math.round(k?n*1000:n):null};let n=0;
+  try{for(const k of ps){const f=num($(`#st-${k}-f`).value),v=num($(`#st-${k}-v`).value),l=num($(`#st-${k}-l`).value);if(f==null&&v==null&&l==null)continue;
+   const posts=null;await db.doc(`socialstat/${k}-${d}`).set({piatt:k,data:d,follower:f,views:v,like:l,post:posts,note:$("#st-n").value.trim(),da:S.uid});n++}
+   if(!n){toast("Non hai scritto nessun numero");return false}toast("Numeri salvati")}catch(x){err(x);return false}})}
 
 /* ----- FOTO PROFILO ----- */
 const slugN=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -602,7 +635,7 @@ async function delFile(id){const f=S.files.find(x=>x.id===id);if(!f)return;await
 /* ----- ALTRO (menu sul telefono) ----- */
 function vLab(){return `<div class="top"><div><h1>Lab ANSYS</h1><p>Simulazioni, classifica dei pezzi e file Fusion da testare.</p></div></div><iframe id="labf" src="lab.html?v=6" title="SRT ANSYS Lab" scrolling="no" style="display:block;width:100%;height:900px;border:0;background:transparent"></iframe>`}
 addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.srtLabH){const f=document.getElementById("labf");if(f)f.style.height=e.data.srtLabH+"px"}});
-function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["lab","Lab ANSYS","Simulazioni, classifica dei pezzi, file Fusion",I.lab],["social","Social e link","Instagram, TikTok, Facebook, sito",I.social],["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].filter(x=>canSee(x[0])).sort((a,b)=>{const o=S.me?.menu||[];return (o.indexOf(a[0])+1||99)-(o.indexOf(b[0])+1||99)}).map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
+function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["lab","Lab ANSYS","Simulazioni, classifica dei pezzi, file Fusion",I.lab],["social","Social e content","Statistiche e link di Instagram, TikTok, Facebook",I.social],["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].filter(x=>canSee(x[0])).sort((a,b)=>{const o=S.me?.menu||[];return (o.indexOf(a[0])+1||99)-(o.indexOf(b[0])+1||99)}).map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
 
 /* ===== dialog ===== */
 let dlgSave=null,dlgDel=null,dlgX={};
@@ -639,6 +672,9 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  case"editmem":memForm(id);break;
  case"newlink":linkForm();break;
  case"tutorial":tutorial();break;
+ case"soctab":S.socTab=id;render();break;
+ case"newstat":statForm();break;
+ case"delstat":await confirmDel(()=>db.doc("socialstat/"+id).delete());break;
  case"resetmenu":{const cur=members.get(S.uid);const d=memRow(S.uid,cur).data;delete d.menu;await sb.from("members").update({data:d}).eq("id",S.uid).then(chk);members.set(S.uid,{...d,approvato:cur.approvato,_creato:cur._creato});emit("members");toast("Ordine ripristinato")}break;
  case"editlink":linkForm({id,...colOf("link").get(id)});break;
  case"copialink":try{await navigator.clipboard.writeText(colOf("link").get(id)?.url||"");toast("Link copiato")}catch(x){toast("Non riesco a copiare")}break;
@@ -661,7 +697,7 @@ const TUT=()=>{const n=esc((S.me?.nome||"").split(" ")[0]);const st=[
  {v:"calendario",ic:I.cal,t:"Calendario",d:"Riunioni, scadenze e gare, con i colori dei reparti. Tocca un giorno per vedere cosa c'è. Una gara o un impegno può durare più giorni con “+ Più giorni”."},
  {v:"file",ic:I.file,t:"File",d:"Qui carichi file di Fusion, risultati, foto: fino a 50 MB l'uno. Puoi collegarli a una task, così chi ci lavora riceve la notifica. Basta file persi su WhatsApp."},
  {v:"lab",ic:I.lab,t:"Lab ANSYS",d:"Il banco prove aerodinamica: salvi le simulazioni con Cd, Cl, resistenza e screenshot, e confronti i pezzi in classifica. Lo vede il reparto Design."},
- {v:"social",ic:I.social,t:"Social e link",d:"Le pagine del team a portata di tocco: Instagram, TikTok, Facebook, il sito. Tocca una scheda per aprirla."},
+ {v:"social",ic:I.social,t:"Social e content",d:"Come vanno le pagine del team: follower, visualizzazioni e like di Instagram, TikTok e Facebook, con il grafico nel tempo. Nella scheda Link le apri con un tocco."},
  {v:"economia",ic:I.eco,t:"Economia",d:"Quanto ha dato ogni sponsor e dove sono andati i soldi. A fine anno il resoconto per lo sponsor si copia con un tocco. È protetta: la vedono solo il reparto Sponsor, la prof e l'admin."},
  {v:"avanzamento",ic:I.prog,t:"Avanzamento",d:isProf()?"La sua pagina, prof: la percentuale di lavoro fatto per ogni reparto, le task in ritardo e i giorni alla gara. In dieci secondi vede come siamo messi.":"A che punto è ogni reparto, le task in ritardo e i giorni alla gara. È la pagina che guarda la prof."},
  {v:"team",ic:I.team,t:"Team e profilo",d:"Chi c'è in ogni reparto e chi è online. Qui cambi la tua foto, il tema chiaro o scuro e l'ordine del menu."+(isGestore()?" Da qui approvi anche chi si registra.":"")},
