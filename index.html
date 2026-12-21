@@ -70,6 +70,8 @@ main{padding:calc(28px + env(safe-area-inset-top)) clamp(16px,4vw,44px) 110px;ma
 .btn{border:0;border-radius:999px;padding:11px 18px;min-height:44px;font-weight:600;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;gap:8px}
 .btn.gold{background:var(--gold);color:#000}
 a.btn{text-decoration:none}
+.ro :is([data-a="newtask"],[data-a="done"],[data-a="gara"],[data-a="newev"],[data-a="newsp"],[data-a="newcontr"],[data-a="editcontr"],[data-a="editsp"],[data-a="delsp"],[data-a="newspesa"],[data-a="delspesa"],[data-a="upload"],[data-a="delfile"],[data-a="delev"],[data-a="delgara"],[data-a="editgara"],[data-a="newlink"],[data-a="editlink"],[data-a="newstat"],[data-a="delstat"],[data-a="socfreq"],[data-a="approva"],[data-a="rifiuta"],[data-a="editmem"],[data-a="fototeam"],[data-x="edit"],[data-x="up"],[data-x="tog"],[data-x="del"]){display:none!important}
+.ro .rochip{display:inline-block}.rochip{display:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);margin-top:4px}
 .splogo{display:inline-grid;place-items:center;flex:none;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line);overflow:hidden}.splogo img{width:78%;height:78%;object-fit:contain}.splogo b{color:#333;font-size:15px}
 #tut{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:flex-end;padding:24px;animation:tin .25s}
 @keyframes tin{from{opacity:0}}
@@ -238,7 +240,7 @@ function ordina(list){const o=S.me?.menu;if(!Array.isArray(o))return list;const 
 function adminId(){const a=Object.entries(S.members).filter(([,m])=>m.approvato).sort((x,y)=>String(x[1]._creato||"").localeCompare(String(y[1]._creato||""))||x[0].localeCompare(y[0]));return a[0]?.[0]}
 const isGestore=()=>!!S.me?.approvato&&(isAdmin()||isProf());
 const isAdmin=()=>S.uid&&adminId()===S.uid;
-function canSee(v){const r=S.me?.reparto;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();const R=ruoliDi(S.me);if(v==="lab")return r==="design"||r==="produzione"||R.some(x=>["Progettista","Aerodinamica","Produzione"].includes(x))||isProf()||isAdmin();if(v==="social")return r==="social"||r==="sito"||r==="sponsor"||R.some(x=>["Social media","Sito web","Sponsor e marketing"].includes(x))||isProf()||isAdmin();return true}
+function canSee(v){const r=S.me?.reparto;if(isAlumni(S.me))return true;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();const R=ruoliDi(S.me);if(v==="lab")return r==="design"||r==="produzione"||R.some(x=>["Progettista","Aerodinamica","Produzione"].includes(x))||isProf()||isAdmin();if(v==="social")return r==="social"||r==="sito"||r==="sponsor"||R.some(x=>["Social media","Sito web","Sponsor e marketing"].includes(x))||isProf()||isAdmin();return true}
 
 /* ===== dati: Supabase (tabelle docs e members) ===== */
 const cache={},members=new Map(),subs=[];
@@ -338,10 +340,11 @@ function render(){
  if(!root.querySelector(".app")){root.innerHTML=`<div class="app"><nav class="side"><div class="brand"><div class="logo"><img src="${LOGO}" alt=""></div><div><b>Sarrocchi Racing Team</b><small>Gestionale</small></div></div><div class="nav" id="nav"></div><div class="me" id="mebox"></div></nav><main id="main"></main><nav class="tabs" id="tabs"></nav></div>`}
  if(!canSee(S.view)){S.view="home"}
  const vs=VIEWS.filter(v=>canSee(v[0]));
+ document.documentElement.classList.toggle("ro",isAlumni(S.me));
  if(!S.dragging)$("#nav").innerHTML=ordina(vs.filter(v=>v[0]!=="altro")).map(([id,n,ic])=>`<a href="#${id}" data-v="${id}" class="${S.view===id?"on":""}" draggable="false">${ic}${n}<span class="grip" aria-hidden="true">⋮⋮</span></a>`).join("")+'<small class="muted navhint">Tieni premuto e trascina per riordinare</small>';
  const inAltro=["economia","avanzamento","team","altro","lab","social"].includes(S.view);
  $("#tabs").innerHTML=vs.filter(v=>["home","task","calendario","file","altro"].includes(v[0])).map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id||(id==="altro"&&inAltro)?"on":""}">${ic}${n}</a>`).join("");
- $("#mebox").innerHTML=`<b>${esc(S.me.nome)}</b><br><small class="muted">${esc(ruoliTxt(S.me))}${S.me.reparto?" · "+esc(rep(S.me.reparto).n):""}</small><br><a href="#team" style="color:var(--gold2);font-size:13px;font-weight:600">Profilo e impostazioni</a>`;
+ $("#mebox").innerHTML=`<b>${esc(S.me.nome)}</b><br><small class="muted">${esc(ruoliTxt(S.me))}${S.me.reparto?" · "+esc(rep(S.me.reparto).n):""}</small><br><span class="rochip">Sola lettura</span><br><a href="#team" style="color:var(--gold2);font-size:13px;font-weight:600">Profilo e impostazioni</a>`;
  const m=$("#main");
  const mtop=`<div class="mtop"><div class="logo"><img src="${LOGO}" alt=""></div><b>SRT Gestionale</b><a href="#team" style="margin-left:auto" class="btn ghost sm">${esc(S.me.nome.split(" ")[0])}</a></div>`;
  if(S.view==="lab"&&m.querySelector("iframe"))return;
@@ -361,7 +364,7 @@ function renderWelcome(){
  <button class="btn gold">Entra</button>
  <button type="button" class="btn ghost" id="lo" style="color:#fff;box-shadow:inset 0 0 0 1px #333;justify-content:center">Esci</button>
  </form></div>`;
- $("#r-tipo").onchange=e=>{const v=e.target.value,st=v==="studente";$("#r-extra").style.display=st?"flex":"none";const n=$("#r-nota");n.style.display=st?"none":"block";n.textContent=v==="alumni"?"Bentornato! Come ex membro vedi task, calendario, file e avanzamento, così puoi dare una mano ai ragazzi di quest'anno.":"Come prof vedrà tutto il gestionale, una volta approvata.";if(!st)$("#r-rep").value=""};
+ $("#r-tipo").onchange=e=>{const v=e.target.value,st=v==="studente";$("#r-extra").style.display=st?"flex":"none";const n=$("#r-nota");n.style.display=st?"none":"block";n.textContent=v==="alumni"?"Bentornato! Come ex membro vedi tutto il gestionale, in sola lettura: puoi seguire il lavoro dei ragazzi di quest'anno e dare consigli.":"Come prof vedrà tutto il gestionale, una volta approvata.";if(!st)$("#r-rep").value=""};
  $("#reg").onsubmit=async e=>{e.preventDefault();const nome=$("#r-nome").value.trim();if(!nome)return;
   try{await db.doc("members/"+S.uid).set({nome,tipo:$("#r-tipo").value,...($("#r-tipo").value==="studente"?{ruoli:ruoliLetti("r-ruoli"),ruolo:ruoliLetti("r-ruoli")[0]||"Altro",reparto:$("#r-rep").value}:{ruoli:[],ruolo:"",reparto:""}),dal:Date.now()});
   const {data:primo}=await sb.rpc("diventa_primo_admin");if(primo){members.set(S.uid,{...members.get(S.uid),approvato:true});emit("members");log(nome+" ha creato il gestionale del team")}}catch(x){err(x)}};
@@ -710,7 +713,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  case"done":await toggleDone(id);break;
  case"tf":S.taskFilter=id;render();break;
  case"gara":garaForm();break;
- case"editgara":garaForm(S.gare.find(x=>x.id===id));break;
+ case"editgara":if(isAlumni(S.me))break;garaForm(S.gare.find(x=>x.id===id));break;
  case"newev":evForm();break;
  case"day":S.calSel=id;render();break;
  case"mprev":S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()-1,1);render();break;

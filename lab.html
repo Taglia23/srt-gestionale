@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <link rel="icon" href="icon-192.png">
-<script>if(window.top!==window.self){const h=document.documentElement;h.classList.add("in-app");try{const P=parent.document.documentElement,sync=()=>{if(P.dataset.theme)h.dataset.theme=P.dataset.theme;else delete h.dataset.theme};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}}</script>
+<script>if(window.top!==window.self){const h=document.documentElement;h.classList.add("in-app");try{const P=parent.document.documentElement,sync=()=>{if(P.dataset.theme)h.dataset.theme=P.dataset.theme;else delete h.dataset.theme;h.classList.toggle("ro",P.classList.contains("ro"))};sync();new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:["data-theme","class"]})}catch(e){}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -365,6 +365,8 @@ nav a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1p
 button.pri{background:var(--acc);border-color:var(--acc)}
 .metrics{border:0;box-shadow:0 0 0 1px var(--line)}
 .stick{background:var(--bg)}
+.ro #hAdd,.ro #hUp,.ro nav a[href="#analisi"],.ro #pManBtn,.ro #pMan,.ro #drop,.ro .fc .act select,.ro .fc .fdel,.ro .fc .newan,.ro #del,.ro .empty a{display:none!important}
+.ro tr.click{cursor:default}
 /* dentro l'app: niente doppio logo, niente margini doppi */
 .in-app .logo{display:none}
 .in-app .wrap{padding-inline:0;max-width:none}
@@ -541,7 +543,7 @@ const NUMS=["vel","drag","down","cd","cl","pmax","pmin","massa"];
 renderCatSelects();
 $("f-data").value=today();
 function clearForm(){S.edit=null;S.imgs=[];renderGal();F.forEach(k=>$("f-"+k).value="");$("f-data").value=today();$("f-cat").value=S.cat!=="all"?S.cat:(CATS[0]||["altro"])[0];$("f-img").value="";$("del").hidden=true;$("del").dataset.c="";$("del").textContent="Elimina";$("fTitle").textContent="Nuova analisi";$("save").textContent="Salva analisi"}
-function openEdit(id){const a=S.an.find(x=>x.id===id);if(!a)return;S.edit=id;S.imgs=imgsOf(a).map(x=>({...x}));F.forEach(k=>$("f-"+k).value=a[k]==null?"":String(a[k]).replace(NUMS.includes(k)?".":"\u0000",","));$("f-img").value="";
+function openEdit(id){if(document.documentElement.classList.contains("ro"))return;const a=S.an.find(x=>x.id===id);if(!a)return;S.edit=id;S.imgs=imgsOf(a).map(x=>({...x}));F.forEach(k=>$("f-"+k).value=a[k]==null?"":String(a[k]).replace(NUMS.includes(k)?".":"\u0000",","));$("f-img").value="";
   renderGal();
   $("del").hidden=false;$("fTitle").textContent="Modifica: "+a.pezzo;$("save").textContent="Salva modifiche";$("fMsg").textContent="";location.hash="analisi"}
 $("new").addEventListener("click",()=>{clearForm();$("fMsg").textContent=""});
