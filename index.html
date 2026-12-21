@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SRT Gestionale</title>
+<meta name="description" content="Gestionale del Sarrocchi Racing Team">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="SRT">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#151517);--card2:light-dark(#fafafa,#1c1c1f);
+--ink:light-dark(#111,#f5f5f7);--sub:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#2a2a2e);
+--gold:#c9971f;--gold2:light-dark(#a87b12,#e0b445);--blue:#024a96;--red:#c4141e;--green:#1e7a3c;
+--r:18px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.02em}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800}
+h2{font-size:22px;font-weight:700}
+h3{font-size:17px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+nav.side{position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.logo{width:46px;height:46px;border-radius:12px;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
+.logo img{width:40px;height:40px}
+.brand b{display:block;font-size:15px}.brand small{color:var(--sub);font-size:12px}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:500;min-height:44px}
+.nav a.on{background:var(--ink);color:var(--bg)}
+.nav a svg{width:20px;height:20px;flex:none}
+.side .me{margin-top:auto;padding:12px;border-radius:14px;background:var(--card2);font-size:14px}
+main{padding:calc(28px + env(safe-area-inset-top)) clamp(16px,4vw,44px) 110px;max-width:1180px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.top p{margin:6px 0 0;color:var(--sub)}
+.grid{display:grid;gap:16px;align-items:start;grid-template-columns:repeat(12,minmax(0,1fr))}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.card{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+.card h3{margin-bottom:12px}
+.hero{background:#000;color:#fff;border-radius:24px;box-shadow:0 0 0 1px #2a2a2e;padding:26px;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.hero::after{content:"";position:absolute;inset:auto -10% -60% 40%;height:120%;background:radial-gradient(closest-side,rgba(201,151,31,.35),transparent);pointer-events:none}
+.hero small{color:#c9971f;font-weight:600}
+.hero h2{font-size:clamp(22px,3.5vw,30px);margin:4px 0}
+.hero .where{color:#aaa;font-size:14px}
+.cd{display:flex;gap:10px;position:relative;z-index:1}
+.cd div{background:#151515;border:1px solid #2a2a2a;border-radius:14px;padding:10px 12px;text-align:center;min-width:64px}
+.cd b{display:block;font-size:clamp(26px,4vw,40px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.cd span{font-size:12px;color:#aaa}
+.tri{display:flex;height:4px;border-radius:4px;overflow:hidden;width:90px;margin-top:12px}.tri i{flex:1}
+.btn{border:0;border-radius:999px;padding:11px 18px;min-height:44px;font-weight:600;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;gap:8px}
+.btn.gold{background:var(--gold);color:#000}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm{padding:7px 13px;min-height:36px;font-size:14px}
+.btn.danger{background:transparent;color:var(--red);box-shadow:inset 0 0 0 1px var(--line)}
+.list{display:flex;flex-direction:column}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .grow{flex:1}
+.row small,.muted{color:var(--sub);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+.pill.late{background:var(--red);color:#fff;box-shadow:none}
+.pill.done{background:var(--green);color:#fff;box-shadow:none}
+.pill.prog{background:var(--gold);color:#000;box-shadow:none}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:transparent;flex:none;display:grid;place-items:center;padding:0}
+.chk.on{background:var(--green);border-color:var(--green);color:#fff}
+.av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none;border:2px solid var(--card)}
+.avs{display:flex}.avs .av+.av{margin-left:-8px}
+.av.ok{box-shadow:0 0 0 2px var(--green)}
+.seg{display:inline-flex;background:var(--card2);border-radius:12px;padding:3px;box-shadow:inset 0 0 0 1px var(--line);flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:7px 13px;border-radius:9px;font-size:14px;font-weight:500;min-height:36px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.empty{color:var(--sub);text-align:center;padding:26px 10px;font-size:15px}
+.bar{height:10px;border-radius:10px;background:var(--card2);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.bar i{display:block;height:100%;border-radius:10px}
+.stat{font-size:clamp(26px,4vw,34px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:12px;color:var(--sub);text-align:center;padding:4px 0;font-weight:600}
+.cal button{aspect-ratio:1/1;border:0;border-radius:12px;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 2px;gap:3px;font-size:14px;font-weight:500}
+.cal button.out{opacity:.35}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--gold)}
+.cal button.sel{background:var(--ink);color:var(--bg)}
+.cal .ds{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.cal .ds i{width:6px;height:6px;border-radius:50%}
+/* forms */
+dialog{border:0;border-radius:22px;padding:0;background:var(--card);color:var(--ink);width:min(520px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(4px)}
+dialog form{padding:22px;display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+input,select,textarea{font-size:16px;border:0;border-radius:12px;padding:11px 12px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);min-height:44px;font-weight:400}
+textarea{min-height:80px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.people{display:flex;flex-wrap:wrap;gap:8px}
+.people label{flex-direction:row;align-items:center;gap:6px;font-weight:500;background:var(--card2);padding:6px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);min-height:40px}
+.people input{min-height:0;width:18px;height:18px}
+/* onboarding */
+.welcome{min-height:100vh;display:grid;place-items:center;padding:20px;background:#000;color:#fff}
+.welcome .box{width:min(480px,100%);margin-inline:auto;display:flex;flex-direction:column;gap:14px;text-align:center}
+.welcome .box>.logo{align-self:center;margin-bottom:6px}
+.welcome label{text-align:start}
+.welcome .btn{justify-content:center;margin-top:6px}
+.welcome .logo{width:84px;height:84px;border-radius:22px}.welcome .logo img{width:74px;height:74px}
+.welcome p{color:#aaa;margin:0}
+.welcome input,.welcome select{background:#1c1c1f;box-shadow:inset 0 0 0 1px #333;color:#fff}
+.welcome label{color:#ddd}
+.note{font-size:13px;color:var(--sub);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+nav.tabs{display:none}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ nav.side{display:none}
+ nav.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5;justify-content:space-around}
+ nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub);text-decoration:none;padding:4px 6px;min-width:56px;min-height:44px;font-weight:500}
+ nav.tabs a.on{color:var(--ink)}
+ nav.tabs svg{width:24px;height:24px}
+ .c8,.c6,.c4{grid-column:span 12}
+ .hero{grid-template-columns:minmax(0,1fr)}
+ .mtop{display:flex!important}
+}
+.mtop{display:none;align-items:center;gap:10px;margin-bottom:16px}
+.mtop .logo{width:38px;height:38px;border-radius:10px}.mtop .logo img{width:33px;height:33px}
+@media(max-width:480px){.cd div{min-width:0;flex:1;padding:8px 6px}.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"><div class="welcome"><div class="box"><div class="logo"><img src="logo.png" alt="Logo SRT"></div><h1>SRT Gestionale</h1><p id="loadmsg">Caricamento…</p></div></div></div>
+<div class="toast" id="toast"></div>
+<dialog id="dlg"><form id="dform" method="dialog"></form></dialog>
+
+<script>
+{
+const LOGO="logo.png";
+const REPARTI=[
+ {id:"design",n:"Design e progettazione",c:"#024a96"},
+ {id:"social",n:"Social e content",c:"#c9971f"},
+ {id:"sito",n:"Sito web",c:"#1e7a3c"},
+ {id:"sponsor",n:"Sponsor e marketing",c:"#c4141e"}];
+const RUOLI=["Progettista","Aerodinamica","CAD / Fusion","Content creator","Social media","Sito web","Sponsor e marketing","Team manager","Altro"];
+const TIPI={studente:"Studente",prof:"Prof (supervisione)"};
+const S={uid:null,me:null,members:{},tasks:[],events:[],gare:[],sponsors:[],spese:[],att:[],files:[],online:new Set(),view:"home",taskFilter:"mie",fileFilter:"tutti",calMonth:null,calSel:null,ready:false,canWrite:true,authMode:"login"};
+let db=null,sb=null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const parseD=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmtD=s=>s?parseD(s).toLocaleDateString("it-IT",{weekday:"short",day:"numeric",month:"short"}):"";
+const eur=n=>(Number(n)||0).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const rep=id=>REPARTI.find(r=>r.id===id)||{n:"Tutto il team",c:"#6e6e73",id:""};
+const nm=uid=>S.members[uid]?.nome||"Qualcuno";
+const ini=uid=>nm(uid).split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const avCol=uid=>rep(S.members[uid]?.reparto).c;
+const isProf=()=>S.me?.tipo==="prof";
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2200)}
+function err(e){console.error(e);toast(e?.code==="quota_exceeded"?"Spazio pieno: elimina qualcosa":"Non salvato, riprova")}
+
+/* tema scelto dall'utente */
+try{const t=localStorage.getItem("srt-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}
+function setTema(t){if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;try{localStorage.setItem("srt-tema",t==="auto"?"":t)}catch(e){}render()}
+
+/* ===== stato task ===== */
+function taskState(t){const a=t.assignees||[],d=(t.done||[]).filter(x=>a.includes(x));
+ if(a.length&&d.length===a.length)return"fatta";
+ if(t.scadenza&&t.scadenza<today())return"ritardo";
+ if(d.length||t.inCorso)return"in corso";return"da fare"}
+const pillFor=st=>({fatta:'<span class="pill done">Fatta</span>',ritardo:'<span class="pill late">In ritardo</span>',"in corso":'<span class="pill prog">In corso</span>',"da fare":'<span class="pill">Da fare</span>'})[st];
+
+/* ===== icone ===== */
+const I={
+home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
+cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+eco:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3 3 0 0 0-5.5 1M8 11h6M8 14h6M9.5 14a3 3 0 0 0 5.5 1"/></svg>',
+prog:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-5.6"/></svg>',
+check:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
+I.file='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+I.more='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
+const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
+
+/* ===== dati: Supabase (tabelle docs e members) ===== */
+const cache={},members=new Map(),subs=[];
+const colOf=c=>cache[c]||(cache[c]=new Map());
+function emit(col){subs.filter(s=>s.col===col).forEach(s=>{let docs=col==="members"?[...members].map(([id,d])=>({id,data:()=>d})):[...colOf(col)].map(([id,d])=>({id,data:()=>d}));
+ if(s.ord){const [f,dir]=s.ord;docs.sort((a,b)=>{const x=a.data()[f],y=b.data()[f];return (x>y?1:x<y?-1:0)*(dir==="desc"?-1:1)})}if(s.lim)docs=docs.slice(0,s.lim);
+ try{s.cb({docs,metadata:{fromCache:false}})}catch(e){console.error(e)}})}
+function chk({error}){if(error)throw error}
+const memRow=(id,d)=>{const {approvato,...rest}=d;return {id,data:rest}};
+function docRef(path){const [col,id]=path.split("/");return{id,
+ async set(d){if(col==="members"){const old=members.get(id);members.set(id,{...d,approvato:old?.approvato||false});emit(col);chk(await sb.from("members").upsert(memRow(id,d)))}
+  else{colOf(col).set(id,d);emit(col);chk(await sb.from("docs").upsert({col,id,data:d,updated_at:new Date().toISOString()}))}},
+ async update(d){const cur=col==="members"?members.get(id):colOf(col).get(id);const n={...(cur||{}),...d};if(col==="members"){members.set(id,n);emit(col);chk(await sb.from("members").update({data:memRow(id,n).data}).eq("id",id))}else return this.set(n)},
+ async delete(){if(col==="members"){members.delete(id);emit(col);chk(await sb.from("members").delete().eq("id",id))}else{colOf(col).delete(id);emit(col);chk(await sb.from("docs").delete().eq("col",col).eq("id",id))}}}}
+function collRef(col,ord,lim){return{
+ doc:id=>docRef(col+"/"+(id||crypto.randomUUID())),
+ async add(d){const r=docRef(col+"/"+crypto.randomUUID());await r.set(d);return r},
+ orderBy:(f,dir)=>collRef(col,[f,dir],lim),limit:n=>collRef(col,ord,n),
+ onSnapshot(cb){const s={col,ord,lim,cb};subs.push(s);setTimeout(()=>emit(col),0);return()=>subs.splice(subs.indexOf(s),1)}}}
+db={collection:c=>collRef(c),doc:docRef};
+
+async function loadAll(){
+ const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from("docs").select("col,id,data").range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break}
+ Object.keys(cache).forEach(k=>cache[k].clear());all.forEach(r=>colOf(r.col).set(r.id,r.data));
+ const {data:m,error:e2}=await sb.from("members").select("id,data,approvato");if(e2)throw e2;members.clear();m.forEach(r=>members.set(r.id,{...r.data,approvato:r.approvato}));
+ ["members",...Object.keys(cache)].forEach(emit);
+}
+let live=null;
+function startRealtime(){if(live)return;
+ live=sb.channel("srt-dati")
+  .on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{if(p.eventType==="DELETE"){colOf(p.old.col).delete(p.old.id);emit(p.old.col)}else{colOf(p.new.col).set(p.new.id,p.new.data);emit(p.new.col)}})
+  .on("postgres_changes",{event:"*",schema:"public",table:"members"},p=>{if(p.eventType==="DELETE")members.delete(p.old.id);else members.set(p.new.id,{...p.new.data,approvato:p.new.approvato});emit("members")})
+  .subscribe(st=>{if(st==="SUBSCRIBED")loadAll().catch(()=>{})});
+ const pres=sb.channel("srt-online",{config:{presence:{key:S.uid}}});
+ pres.on("presence",{event:"sync"},()=>{S.online=new Set(Object.keys(pres.presenceState()));render()})
+  .subscribe(async st=>{if(st==="SUBSCRIBED")await pres.track({at:Date.now()})});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadAll().catch(()=>{})});
+}
+
+/* ===== accesso ===== */
+function renderAuth(msg){
+ const reg=S.authMode==="signup";
+ $("#root").innerHTML=`<div class="welcome"><form class="box" id="auth"><div class="logo"><img src="${LOGO}" alt="Logo SRT"></div>
+ <h1>${reg?"Crea il tuo account":"SRT Gestionale"}</h1><p>${reg?"Usa la tua email e scegli una password.":"Accedi con la tua email e password."}</p>
+ <label>Email<input id="a-mail" type="email" required autocomplete="email"></label>
+ <label>Password<input id="a-pw" type="password" required minlength="6" autocomplete="${reg?"new-password":"current-password"}"></label>
+ <button class="btn gold">${reg?"Registrati":"Accedi"}</button>
+ <p id="a-msg" style="color:#e0b445">${esc(msg||"")}</p>
+ <button type="button" class="btn ghost" id="a-sw" style="color:#fff;box-shadow:inset 0 0 0 1px #333;justify-content:center">${reg?"Ho già un account: accedi":"Non hai un account? Registrati"}</button>
+ </form></div>`;
+ $("#a-sw").onclick=()=>{S.authMode=reg?"login":"signup";renderAuth()};
+ $("#auth").onsubmit=async e=>{e.preventDefault();const email=$("#a-mail").value.trim(),password=$("#a-pw").value;$("#a-msg").textContent="Attendi…";
+  const r=reg?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  if(r.error){const m=r.error.message||"";$("#a-msg").textContent=/Invalid login/i.test(m)?"Email o password sbagliate.":/registered/i.test(m)?"Questa email è già registrata: accedi.":/Password/i.test(m)?"La password deve avere almeno 6 caratteri.":/rate|limit/i.test(m)?"Troppi tentativi, riprova tra qualche minuto.":"Errore: "+m;return}
+  if(reg&&!r.data.session){$("#a-msg").textContent="Controlla la tua email per confermare l'account, poi accedi.";S.authMode="login";return}};
+}
+function renderPending(){
+ $("#root").innerHTML=`<div class="welcome"><div class="box"><div class="logo"><img src="${LOGO}" alt="Logo SRT"></div><h1>Quasi fatto</h1>
+ <p>Ciao ${esc(S.me.nome)}, il tuo profilo è stato creato. Ora un membro del team deve approvarti dalla pagina Team. Appena succede, questa pagina si apre da sola.</p>
+ <button class="btn ghost" id="lo" style="color:#fff;box-shadow:inset 0 0 0 1px #333;justify-content:center">Esci</button></div></div>`;
+ $("#lo").onclick=()=>sb.auth.signOut();
+}
+async function boot(){
+ const timer=setTimeout(()=>{if(!S.ready)$("#loadmsg").textContent="Il collegamento ci sta mettendo un po'. Controlla la connessione."},10000);
+ if(!window.supabase||!window.SRT_CONFIG){clearTimeout(timer);$("#loadmsg").textContent="Non riesco a caricare il gestionale. Controlla la connessione e ricarica.";return}
+ sb=supabase.createClient(SRT_CONFIG.url,SRT_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+ const sub=(col,key,sort)=>db.collection(col).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));if(sort)S[key].sort(sort);render()});
+ db.collection("members").onSnapshot(s=>{S.members={};s.docs.forEach(d=>S.members[d.id]=d.data());S.me=S.members[S.uid]||null;render()});
+ sub("tasks","tasks",(a,b)=>(a.scadenza||"9").localeCompare(b.scadenza||"9"));
+ sub("eventi","events",(a,b)=>(a.data+(a.ora||"")).localeCompare(b.data+(b.ora||"")));
+ sub("gare","gare",(a,b)=>a.data.localeCompare(b.data));
+ sub("sponsor","sponsors",(a,b)=>(a.nome||"").localeCompare(b.nome||""));
+ sub("spese","spese",(a,b)=>(b.data||"").localeCompare(a.data||""));
+ sub("file","files",(a,b)=>(b.ts||0)-(a.ts||0));
+ db.collection("attivita").orderBy("ts","desc").limit(40).onSnapshot(s=>{S.att=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+ let started=false;
+ sb.auth.onAuthStateChange((ev,session)=>{setTimeout(async()=>{clearTimeout(timer);
+  if(!session){S.uid=null;S.me=null;S.ready=false;started=false;if(live){sb.removeAllChannels();live=null}renderAuth();return}
+  if(started&&S.uid===session.user.id)return;started=true;S.uid=session.user.id;
+  try{await loadAll();S.ready=true;startRealtime();render()}catch(e){console.error(e);$("#root").innerHTML=`<div class="welcome"><div class="box"><h1>Errore</h1><p>Non riesco a leggere i dati: ${esc(e.message||e)}</p></div></div>`}},0)});
+ setInterval(()=>{if(S.view==="home")tickCountdown()},1000);
+}
+async function log(testo,per){try{await db.collection("attivita").add({testo,per:per||[],da:S.uid,ts:Date.now()});
+ const old=[...colOf("attivita")].sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).slice(80);for(const [id] of old)await db.doc("attivita/"+id).delete()}catch(e){}}
+
+/* ===== render ===== */
+function render(){
+ if(!S.ready)return;
+ if(!S.me){if(!$("#reg"))renderWelcome();return}
+ if(!S.me.approvato){renderPending();return}
+ const root=$("#root");
+ if(!root.querySelector(".app")){root.innerHTML=`<div class="app"><nav class="side"><div class="brand"><div class="logo"><img src="${LOGO}" alt=""></div><div><b>Sarrocchi Racing Team</b><small>Gestionale</small></div></div><div class="nav" id="nav"></div><div class="me" id="mebox"></div></nav><main id="main"></main><nav class="tabs" id="tabs"></nav></div>`}
+ const vs=VIEWS.filter(v=>v[0]!=="team"||true);
+ $("#nav").innerHTML=vs.filter(v=>v[0]!=="altro").map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id?"on":""}">${ic}${n}</a>`).join("");
+ const inAltro=["economia","avanzamento","team","altro"].includes(S.view);
+ $("#tabs").innerHTML=vs.filter(v=>["home","task","calendario","file","altro"].includes(v[0])).map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id||(id==="altro"&&inAltro)?"on":""}">${ic}${n}</a>`).join("");
+ $("#mebox").innerHTML=`<b>${esc(S.me.nome)}</b><br><small class="muted">${esc(S.me.ruolo)} · ${esc(rep(S.me.reparto).n)}</small><br><a href="#team" style="color:var(--gold2);font-size:13px;font-weight:600">Profilo e impostazioni</a>`;
+ const m=$("#main");
+ const mtop=`<div class="mtop"><div class="logo"><img src="${LOGO}" alt=""></div><b>SRT Gestionale</b><a href="#team" style="margin-left:auto" class="btn ghost sm">${esc(S.me.nome.split(" ")[0])}</a></div>`;
+ m.innerHTML=mtop+({home:vHome,task:vTask,calendario:vCal,file:vFile,economia:vEco,avanzamento:vProg,team:vTeam,altro:vAltro}[S.view]||vHome)();
+ if(S.view==="home")tickCountdown();
+}
+
+/* ----- benvenuto / registrazione ----- */
+function renderWelcome(){
+ $("#root").innerHTML=`<div class="welcome"><form class="box" id="reg"><div class="logo"><img src="${LOGO}" alt="Logo SRT"></div>
+ <h1>Benvenuto nel team</h1><p>Crea il tuo profilo: ti serve una volta sola.</p>
+ <label>Nome e cognome<input id="r-nome" required autocomplete="name"></label>
+ <label>Chi sei<select id="r-tipo">${Object.entries(TIPI).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+ <label>Ruolo<select id="r-ruolo">${RUOLI.map(r=>`<option>${r}</option>`).join("")}</select></label>
+ <label>Reparto<select id="r-rep">${REPARTI.map(r=>`<option value="${r.id}">${r.n}</option>`).join("")}<option value="">Tutto il team</option></select></label>
+ <button class="btn gold">Entra</button>
+ <button type="button" class="btn ghost" id="lo" style="color:#fff;box-shadow:inset 0 0 0 1px #333;justify-content:center">Esci</button>
+ </form></div>`;
+ $("#r-tipo").onchange=e=>{if(e.target.value==="prof"){$("#r-ruolo").value="Altro";$("#r-rep").value=""}};
+ $("#reg").onsubmit=async e=>{e.preventDefault();const nome=$("#r-nome").value.trim();if(!nome)return;
+  try{await db.doc("members/"+S.uid).set({nome,tipo:$("#r-tipo").value,ruolo:$("#r-ruolo").value,reparto:$("#r-rep").value,dal:Date.now()});
+  const {data:primo}=await sb.rpc("diventa_primo_admin");if(primo){members.set(S.uid,{...members.get(S.uid),approvato:true});emit("members");log(nome+" ha creato il gestionale del team")}}catch(x){err(x)}};
+ $("#lo").onclick=()=>sb.auth.signOut();
+}
+
+/* ----- HOME ----- */
+function nextGara(){const t=today();return S.gare.find(g=>g.data>=t)}
+function tickCountdown(){const g=nextGara(),box=$("#cd");if(!box||!g)return;
+ const target=parseD(g.data);if(g.ora){const [h,mi]=g.ora.split(":");target.setHours(+h,+mi)}else target.setHours(9);
+ let s=Math.max(0,Math.floor((target-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const mi=Math.floor(s/60),se=s%60;
+ box.innerHTML=[[d,"giorni"],[h,"ore"],[mi,"min"],[se,"sec"]].map(([v,l])=>`<div><b>${pad(v)}</b><span>${l}</span></div>`).join("")}
+function hero(){const g=nextGara();
+ return `<div class="hero c12"><div style="position:relative;z-index:1"><small>${g?"Prossima gara":"Countdown gara"}</small><h2>${g?esc(g.nome):"Nessuna gara in calendario"}</h2><div class="where">${g?esc(fmtD(g.data)+(g.luogo?" · "+g.luogo:"")):"Aggiungi la prima gara per far partire il countdown."}</div><div class="tri"><i style="background:#1e7a3c"></i><i style="background:#fff"></i><i style="background:#c4141e"></i></div></div>
+ ${g?'<div class="cd" id="cd"></div>':`<button class="btn gold" data-a="gara">Aggiungi gara</button>`}</div>`}
+function taskRow(t,compact){const st=taskState(t),a=t.assignees||[],mine=a.includes(S.uid),done=(t.done||[]).includes(S.uid),r=rep(t.reparto);
+ return `<div class="row">${mine?`<button class="chk ${done?"on":""}" data-a="done" data-id="${esc(t.id)}" aria-label="${done?"Segna come non finita":"Ho finito"}">${done?I.check:""}</button>`:`<span class="dot" style="background:${r.c};margin:0 9px"></span>`}
+ <div class="grow" data-a="opentask" data-id="${esc(t.id)}" style="cursor:pointer"><b style="font-weight:600">${esc(t.titolo)}</b><br><small>${esc(r.n)}${t.scadenza?" · scade "+esc(fmtD(t.scadenza)):""}${a.length>1?" · "+(t.done||[]).filter(x=>a.includes(x)).length+"/"+a.length+" hanno finito":""}</small></div>
+ ${compact?"":`<div class="avs">${a.slice(0,4).map(u=>`<span class="av ${(t.done||[]).includes(u)?"ok":""}" style="background:${avCol(u)}" title="${esc(nm(u))}">${esc(ini(u))}</span>`).join("")}</div>`}${pillFor(st)}</div>`}
+function vHome(){
+ const mie=S.tasks.filter(t=>(t.assignees||[]).includes(S.uid)&&taskState(t)!=="fatta");
+ const t=today();const prossimi=[...S.events.filter(e=>e.data>=t).map(e=>({...e,k:"e"})),...S.gare.filter(g=>g.data>=t).map(g=>({...g,titolo:"Gara: "+g.nome,k:"g"}))].sort((a,b)=>(a.data+(a.ora||"")).localeCompare(b.data+(b.ora||""))).slice(0,5);
+ const novita=S.att.filter(a=>a.da!==S.uid&&(!(a.per||[]).length||(a.per||[]).includes(S.uid))).slice(0,6);
+ const ora=new Date().getHours();const saluto=ora<13?"Buongiorno":ora<18?"Buon pomeriggio":"Buonasera";
+ return `<div class="top"><div><h1>${saluto}, ${esc(S.me.nome.split(" ")[0])}</h1><p>${esc(new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))}</p></div><button class="btn" data-a="newtask">+ Nuova task</button></div>
+ <div class="grid">${hero()}
+ <div class="card c8"><h3>Le tue task</h3><div class="list">${mie.length?mie.map(x=>taskRow(x,true)).join(""):'<div class="empty">Nessuna task aperta per te.</div>'}</div></div>
+ <div class="card c4"><h3>Prossimi impegni</h3><div class="list">${prossimi.length?prossimi.map(e=>`<div class="row"><span class="dot" style="background:${e.k==="g"?"var(--gold)":rep(e.reparto).c}"></span><div class="grow"><b style="font-weight:600">${esc(e.titolo)}</b><br><small>${esc(fmtD(e.data))}${e.ora?" · "+esc(e.ora):""}</small></div></div>`).join(""):'<div class="empty">Niente in programma.</div>'}</div></div>
+ <div class="card c12"><h3>Novità</h3><div class="list">${novita.length?novita.map(a=>`<div class="row"><span class="av" style="background:${avCol(a.da)}">${esc(ini(a.da))}</span><div class="grow">${esc(a.testo)}<br><small>${esc(new Date(a.ts).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</small></div></div>`).join(""):'<div class="empty">Ancora nessuna novità.</div>'}</div></div>
+ </div>`}
+
+/* ----- TASK ----- */
+function vTask(){
+ const f=S.taskFilter;let L=S.tasks;
+ if(f==="mie")L=L.filter(t=>(t.assignees||[]).includes(S.uid));
+ else if(f!=="tutte")L=L.filter(t=>t.reparto===f);
+ const groups=[["ritardo","In ritardo"],["da fare","Da fare"],["in corso","In corso"],["fatta","Fatte"]];
+ return `<div class="top"><div><h1>Task</h1><p>Chi fa cosa, entro quando.</p></div><button class="btn" data-a="newtask">+ Nuova task</button></div>
+ <div class="seg" style="margin-bottom:16px">${[["mie","Le mie"],["tutte","Tutte"],...REPARTI.map(r=>[r.id,r.n.split(" ")[0]])].map(([k,n])=>`<button data-a="tf" data-id="${k}" class="${f===k?"on":""}">${esc(n)}</button>`).join("")}</div>
+ <div class="grid">${groups.map(([k,n])=>{const g=L.filter(t=>taskState(t)===k);return g.length?`<div class="card c12"><h3>${n} <span class="muted">${g.length}</span></h3><div class="list">${g.map(t=>taskRow(t)).join("")}</div></div>`:""}).join("")||'<div class="card c12"><div class="empty">Nessuna task qui. Creane una con “Nuova task”.</div></div>'}</div>`}
+function peoplePick(sel){const ids=Object.keys(S.members).sort((a,b)=>nm(a).localeCompare(nm(b)));
+ return `<div class="people">${ids.map(u=>`<label><input type="checkbox" name="ass" value="${esc(u)}" ${sel.includes(u)?"checked":""}>${esc(nm(u))}</label>`).join("")}</div>`}
+function taskForm(t){t=t||{assignees:[S.uid],reparto:S.me.reparto};
+ openDlg(`<h2>${t.id?"Modifica task":"Nuova task"}</h2>
+ <label>Titolo<input id="f-tit" required value="${esc(t.titolo||"")}"></label>
+ <label>Dettagli<textarea id="f-des">${esc(t.descr||"")}</textarea></label>
+ <div class="two"><label>Reparto<select id="f-rep">${REPARTI.map(r=>`<option value="${r.id}" ${t.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="" ${!t.reparto?"selected":""}>Tutto il team</option></select></label>
+ <label>Scadenza<input type="date" id="f-sca" value="${esc(t.scadenza||"")}"></label></div>
+ <label>Chi la fa</label>${peoplePick(t.assignees||[])}
+ <div class="acts">${t.id?'<button type="button" class="btn danger" data-x="del">Elimina</button>':""}<button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
+ async()=>{const ass=[...document.querySelectorAll('input[name=ass]:checked')].map(i=>i.value);
+  const data={titolo:$("#f-tit").value.trim(),descr:$("#f-des").value.trim(),reparto:$("#f-rep").value,scadenza:$("#f-sca").value,assignees:ass,done:(t.done||[]).filter(x=>ass.includes(x)),inCorso:!!t.inCorso,creata:t.creata||Date.now(),da:t.da||S.uid};
+  if(!data.titolo)return false;
+  try{if(t.id)await db.doc("tasks/"+t.id).set(data);else{await db.collection("tasks").add(data);const altri=ass.filter(x=>x!==S.uid);if(altri.length)log(S.me.nome+" ti ha assegnato: "+data.titolo,altri)}toast("Salvata")}catch(x){err(x);return false}},
+ async()=>{try{await db.doc("tasks/"+t.id).delete();toast("Eliminata")}catch(x){err(x)}})}
+async function toggleDone(id){const t=S.tasks.find(x=>x.id===id);if(!t)return;const d=new Set(t.done||[]);const was=d.has(S.uid);was?d.delete(S.uid):d.add(S.uid);
+ try{await db.doc("tasks/"+id).update({done:[...d]});
+  if(!was){const a=t.assignees||[];const mancano=a.filter(x=>!d.has(x));const altri=a.filter(x=>x!==S.uid);
+   const txt=mancano.length?`${S.me.nome} ha finito “${t.titolo}”. Mancano: ${mancano.map(nm).join(", ")}`:`“${t.titolo}” è completata!`;
+   log(txt,altri.length?altri:[]);toast(mancano.length?"Fatto! Mancano "+mancano.length:"Task completata")}}catch(x){err(x)}}
+function openTask(id){const t=S.tasks.find(x=>x.id===id);if(!t)return;const a=t.assignees||[];
+ openDlg(`<h2>${esc(t.titolo)}</h2>${pillFor(taskState(t))}
+ ${t.descr?`<p style="white-space:pre-wrap;margin:0">${esc(t.descr)}</p>`:""}
+ <p class="muted" style="margin:0">${esc(rep(t.reparto).n)}${t.scadenza?" · scade "+esc(fmtD(t.scadenza)):""} · creata da ${esc(nm(t.da))}</p>
+ <div class="list">${a.map(u=>`<div class="row"><span class="av" style="background:${avCol(u)}">${esc(ini(u))}</span><div class="grow">${esc(nm(u))}</div>${(t.done||[]).includes(u)?'<span class="pill done">Finito</span>':'<span class="pill">Deve finire</span>'}</div>`).join("")||'<div class="muted">Nessuno assegnato.</div>'}</div>
+ <h3 style="margin-top:6px">File</h3><div class="list">${S.files.filter(f=>f.task===id).map(fileRow).join("")||'<div class="muted">Nessun file collegato.</div>'}</div>
+ <div class="acts"><button type="button" class="btn ghost" data-x="up">+ File</button><button type="button" class="btn ghost" data-x="edit">Modifica</button>${a.includes(S.uid)?`<button type="button" class="btn" data-x="tog">${(t.done||[]).includes(S.uid)?"Non ho finito":"Ho finito"}</button>`:""}<button type="button" class="btn ghost" data-x="close">Chiudi</button></div>`,null,null,{edit:()=>taskForm(t),up:()=>uploadForm(id),tog:()=>{toggleDone(id);closeDlg()}})}
+
+/* ----- CALENDARIO ----- */
+function vCal(){
+ const now=new Date();if(!S.calMonth)S.calMonth=new Date(now.getFullYear(),now.getMonth(),1);if(!S.calSel)S.calSel=today();
+ const m=S.calMonth,first=(m.getDay()+6)%7,start=new Date(m.getFullYear(),m.getMonth(),1-first);
+ const items=dayItems();const cells=[];
+ for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),it=items[k]||[];
+  cells.push(`<button data-a="day" data-id="${k}" class="${d.getMonth()!==m.getMonth()?"out":""} ${k===today()?"today":""} ${k===S.calSel?"sel":""}">${d.getDate()}<span class="ds">${it.slice(0,4).map(x=>`<i style="background:${x.c}"></i>`).join("")}</span></button>`)}
+ const sel=items[S.calSel]||[];
+ return `<div class="top"><div><h1>Calendario</h1><p>Riunioni, scadenze delle task e gare.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-a="gara">+ Gara</button><button class="btn" data-a="newev">+ Impegno</button></div></div>
+ <div class="grid"><div class="card c8"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><button class="btn ghost sm" data-a="mprev" aria-label="Mese precedente">‹</button><h3 style="margin:0;text-transform:capitalize">${esc(m.toLocaleDateString("it-IT",{month:"long",year:"numeric"}))}</h3><button class="btn ghost sm" data-a="mnext" aria-label="Mese successivo">›</button></div>
+ <div class="cal">${["Lun","Mar","Mer","Gio","Ven","Sab","Dom"].map(d=>`<div class="h">${d}</div>`).join("")}${cells.join("")}</div>
+ <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px">${REPARTI.map(r=>`<span class="muted" style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:${r.c}"></span>${esc(r.n)}</span>`).join("")}<span class="muted" style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:#000;box-shadow:0 0 0 2px var(--gold)"></span>Gara</span></div></div>
+ <div class="card c4"><h3 style="text-transform:capitalize">${esc(fmtD(S.calSel))}</h3><div class="list">${sel.length?sel.map(x=>`<div class="row"><span class="dot" style="background:${x.c}"></span><div class="grow" ${x.act?`data-a="${x.act}" data-id="${esc(x.id)}" style="cursor:pointer"`:""}><b style="font-weight:600">${esc(x.t)}</b><br><small>${esc(x.s)}</small></div>${x.del?`<button class="btn danger sm" data-a="${x.del}" data-id="${esc(x.id)}">Elimina</button>`:""}</div>`).join(""):'<div class="empty">Niente in questo giorno.</div>'}</div></div></div>`}
+function dayItems(){const o={},add=(k,v)=>(o[k]=o[k]||[]).push(v);
+ S.gare.forEach(g=>add(g.data,{t:"Gara: "+g.nome,s:(g.ora||"")+(g.luogo?" · "+g.luogo:""),c:"#000",id:g.id,del:"delgara"}));
+ S.events.forEach(e=>add(e.data,{t:e.titolo,s:(e.ora?e.ora+" · ":"")+rep(e.reparto).n,c:rep(e.reparto).c,id:e.id,del:"delev"}));
+ S.tasks.filter(t=>t.scadenza).forEach(t=>add(t.scadenza,{t:"Scade: "+t.titolo,s:rep(t.reparto).n+" · "+taskState(t),c:rep(t.reparto).c,id:t.id,act:"opentask"}));
+ return o}
+function evForm(){openDlg(`<h2>Nuovo impegno</h2><label>Cosa<input id="e-tit" required placeholder="Riunione del team"></label>
+ <div class="two"><label>Giorno<input type="date" id="e-d" required value="${esc(S.calSel||today())}"></label><label>Ora<input type="time" id="e-o" value="14:30"></label></div>
+ <label>Reparto<select id="e-r"><option value="">Tutto il team</option>${REPARTI.map(r=>`<option value="${r.id}">${r.n}</option>`).join("")}</select></label>
+ <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="e-rep" style="width:20px;min-height:0;height:20px">Ripeti ogni settimana fino al 10 giugno</label>
+ <div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
+ async()=>{const base={titolo:$("#e-tit").value.trim(),data:$("#e-d").value,ora:$("#e-o").value,reparto:$("#e-r").value,da:S.uid};if(!base.titolo||!base.data)return false;
+  const dates=[base.data];if($("#e-rep").checked){const d=parseD(base.data);const end=parseD((d.getMonth()>5?d.getFullYear()+1:d.getFullYear())+"-06-10");for(let x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7);x<=end&&dates.length<45;x.setDate(x.getDate()+7))dates.push(ymd(x))}
+  try{for(const dt of dates)await db.collection("eventi").add({...base,data:dt});toast(dates.length>1?dates.length+" impegni salvati":"Salvato");log(S.me.nome+" ha aggiunto “"+base.titolo+"” al calendario")}catch(x){err(x);return false}})}
+function garaForm(){openDlg(`<h2>Nuova gara</h2><label>Nome<input id="g-n" required placeholder="Finale regionale STEM Racing"></label>
+ <div class="two"><label>Giorno<input type="date" id="g-d" required></label><label>Ora<input type="time" id="g-o" value="09:00"></label></div>
+ <label>Luogo<input id="g-l"></label><div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn gold">Salva</button></div>`,
+ async()=>{const d={nome:$("#g-n").value.trim(),data:$("#g-d").value,ora:$("#g-o").value,luogo:$("#g-l").value.trim()};if(!d.nome||!d.data)return false;
+  try{await db.collection("gare").add(d);log("Nuova gara in calendario: "+d.nome);toast("Gara aggiunta")}catch(x){err(x);return false}})}
+
+/* ----- ECONOMIA ----- */
+function vEco(){
+ const tot=S.sponsors.reduce((a,s)=>a+(+s.importo||0),0),spe=S.spese.reduce((a,s)=>a+(+s.importo||0),0);
+ const per=id=>S.spese.filter(x=>x.sponsor===id);
+ return `<div class="top"><div><h1>Economia</h1><p>Soldi degli sponsor e dove sono andati.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-a="newsp">+ Sponsor</button><button class="btn" data-a="newspesa">+ Spesa</button></div></div>
+ <div class="grid"><div class="card c4"><small class="muted">Entrate dagli sponsor</small><div class="stat">${eur(tot)}</div></div>
+ <div class="card c4"><small class="muted">Spese</small><div class="stat">${eur(spe)}</div></div>
+ <div class="card c4"><small class="muted">Rimasti</small><div class="stat" style="color:${tot-spe<0?"var(--red)":"var(--green)"}">${eur(tot-spe)}</div></div>
+ <div class="card c12"><h3>Sponsor</h3><div class="list">${S.sponsors.length?S.sponsors.map(s=>{const u=per(s.id).reduce((a,x)=>a+(+x.importo||0),0),p=s.importo?Math.min(100,u/s.importo*100):0;
+  return `<div class="row" style="flex-wrap:wrap"><div class="grow" style="min-width:180px"><b style="font-weight:600">${esc(s.nome)}</b><br><small>Ha dato ${eur(s.importo)} · spesi ${eur(u)} · restano ${eur((+s.importo||0)-u)}</small><div class="bar" style="margin-top:8px"><i style="width:${p}%;background:${p>=100?"var(--red)":"var(--gold)"}"></i></div></div><button class="btn ghost sm" data-a="report" data-id="${esc(s.id)}">Resoconto</button><button class="btn danger sm" data-a="delsp" data-id="${esc(s.id)}">Elimina</button></div>`}).join(""):'<div class="empty">Aggiungi il primo sponsor con quanto ha dato.</div>'}</div></div>
+ <div class="card c12"><h3>Spese</h3><div class="list">${S.spese.length?S.spese.map(x=>`<div class="row"><span class="dot" style="background:${rep(x.reparto).c}"></span><div class="grow"><b style="font-weight:600">${esc(x.descr)}</b><br><small>${esc(fmtD(x.data))} · ${esc(S.sponsors.find(s=>s.id===x.sponsor)?.nome||"Fondi del team")} · ${esc(rep(x.reparto).n)}</small></div><b>${eur(x.importo)}</b><button class="btn danger sm" data-a="delspesa" data-id="${esc(x.id)}" aria-label="Elimina spesa">✕</button></div>`).join(""):'<div class="empty">Nessuna spesa registrata.</div>'}</div></div></div>`}
+function spForm(){openDlg(`<h2>Nuovo sponsor</h2><label>Nome<input id="s-n" required></label><label>Quanto ha dato (€)<input id="s-i" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+ <div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
+ async()=>{const d={nome:$("#s-n").value.trim(),importo:+$("#s-i").value||0};if(!d.nome)return false;try{await db.collection("sponsor").add(d);toast("Sponsor aggiunto")}catch(x){err(x);return false}})}
+function spesaForm(){openDlg(`<h2>Nuova spesa</h2><label>Per cosa<input id="x-d" required placeholder="Filamento per stampa 3D"></label>
+ <div class="two"><label>Importo (€)<input id="x-i" type="number" min="0" step="0.01" inputmode="decimal" required></label><label>Data<input id="x-t" type="date" value="${today()}" required></label></div>
+ <label>Con i soldi di<select id="x-s">${S.sponsors.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join("")}<option value="">Fondi del team</option></select></label>
+ <label>Reparto<select id="x-r">${REPARTI.map(r=>`<option value="${r.id}" ${S.me.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="">Tutto il team</option></select></label>
+ <div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
+ async()=>{const d={descr:$("#x-d").value.trim(),importo:+$("#x-i").value||0,data:$("#x-t").value,sponsor:$("#x-s").value,reparto:$("#x-r").value,da:S.uid};if(!d.descr)return false;
+  try{await db.collection("spese").add(d);toast("Spesa registrata")}catch(x){err(x);return false}})}
+function report(id){const s=S.sponsors.find(x=>x.id===id);if(!s)return;const L=S.spese.filter(x=>x.sponsor===id).sort((a,b)=>a.data.localeCompare(b.data));const u=L.reduce((a,x)=>a+(+x.importo||0),0);
+ const txt=`Resoconto per ${s.nome} – Sarrocchi Racing Team\n\nContributo ricevuto: ${eur(s.importo)}\n\nCome lo abbiamo usato:\n${L.map(x=>`- ${fmtD(x.data)}: ${x.descr} (${rep(x.reparto).n}) – ${eur(x.importo)}`).join("\n")||"- Nessuna spesa ancora"}\n\nTotale speso: ${eur(u)}\nAncora disponibile: ${eur((+s.importo||0)-u)}\n\nGrazie per il vostro supporto!`;
+ openDlg(`<h2>Resoconto ${esc(s.nome)}</h2><textarea id="rep-t" style="min-height:260px">${esc(txt)}</textarea><div class="acts"><button type="button" class="btn ghost" data-x="close">Chiudi</button><button type="button" class="btn gold" data-x="copy">Copia testo</button></div>`,null,null,
+ {copy:async()=>{try{await navigator.clipboard.writeText($("#rep-t").value);toast("Copiato")}catch(e){$("#rep-t").select();toast("Selezionato: copialo a mano")}}})}
+
+/* ----- AVANZAMENTO ----- */
+function vProg(){
+ const all=S.tasks,fatte=all.filter(t=>taskState(t)==="fatta").length,late=all.filter(t=>taskState(t)==="ritardo");
+ const g=nextGara();const days=g?Math.ceil((parseD(g.data)-parseD(today()))/864e5):null;
+ const rows=REPARTI.map(r=>{const L=all.filter(t=>t.reparto===r.id),f=L.filter(t=>taskState(t)==="fatta").length,l=L.filter(t=>taskState(t)==="ritardo").length;return {r,n:L.length,f,l,p:L.length?Math.round(f/L.length*100):0}});
+ return `<div class="top"><div><h1>Avanzamento</h1><p>${isProf()?"La situazione del team in un colpo d'occhio.":"A che punto è ogni reparto."}</p></div></div>
+ <div class="grid"><div class="card c4"><small class="muted">Task completate</small><div class="stat">${all.length?Math.round(fatte/all.length*100):0}%</div><small class="muted">${fatte} su ${all.length}</small></div>
+ <div class="card c4"><small class="muted">In ritardo</small><div class="stat" style="color:${late.length?"var(--red)":"inherit"}">${late.length}</div><small class="muted">task oltre la scadenza</small></div>
+ <div class="card c4"><small class="muted">Alla prossima gara</small><div class="stat">${days===null?"–":days+" gg"}</div><small class="muted">${g?esc(g.nome):"nessuna gara in calendario"}</small></div>
+ <div class="card c12"><h3>Reparti</h3><div class="list">${rows.map(x=>`<div class="row" style="flex-wrap:wrap"><div style="width:190px"><b style="font-weight:600">${esc(x.r.n)}</b><br><small>${x.f}/${x.n} fatte${x.l?` · <span style="color:var(--red);font-weight:600">${x.l} in ritardo</span>`:""}</small></div><div class="grow" style="min-width:140px"><div class="bar"><i style="width:${x.p}%;background:${x.r.c}"></i></div></div><b style="width:48px;text-align:right">${x.p}%</b></div>`).join("")}</div></div>
+ <div class="card c12"><h3>Task in ritardo</h3><div class="list">${late.length?late.map(t=>taskRow(t)).join(""):'<div class="empty">Nessun ritardo. Ottimo lavoro.</div>'}</div></div></div>`}
+
+/* ----- TEAM / PROFILO ----- */
+const onDot=u=>S.online.has(u)?'<span title="Online ora" style="position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:#30d158;border:2px solid var(--card)"></span>':"";
+function vTeam(){const ids=Object.keys(S.members).filter(u=>S.members[u].approvato);const attesa=Object.keys(S.members).filter(u=>!S.members[u].approvato);const tema=document.documentElement.dataset.theme||"auto";
+ return `<div class="top"><div><h1>Team</h1><p>${ids.length} persone · ${[...S.online].filter(u=>S.members[u]).length} online ora</p></div></div>
+ <div class="grid">${attesa.length?`<div class="card c12" style="box-shadow:0 0 0 2px var(--gold)"><h3>Da approvare</h3><div class="list">${attesa.map(u=>`<div class="row"><span class="av" style="background:#6e6e73">${esc(ini(u))}</span><div class="grow"><b style="font-weight:600">${esc(nm(u))}</b><br><small>${esc(S.members[u].tipo==="prof"?"Prof":S.members[u].ruolo||"")} · ${esc(rep(S.members[u].reparto).n)}</small></div><button class="btn danger sm" data-a="rifiuta" data-id="${esc(u)}">Rifiuta</button><button class="btn gold sm" data-a="approva" data-id="${esc(u)}">Approva</button></div>`).join("")}</div></div>`:""}
+ ${[...REPARTI,{id:"",n:"Supervisione e tutto il team",c:"#6e6e73"}].map(r=>{const L=ids.filter(u=>(S.members[u].reparto||"")===r.id);return L.length?`<div class="card c6"><h3><span class="dot" style="display:inline-block;background:${r.c};margin-right:8px"></span>${esc(r.n)}</h3><div class="list">${L.map(u=>{const m=S.members[u];const aperte=S.tasks.filter(t=>(t.assignees||[]).includes(u)&&taskState(t)!=="fatta").length;return `<div class="row"><span class="av" style="background:${r.c};position:relative">${esc(ini(u))}${onDot(u)}</span><div class="grow"><b style="font-weight:600">${esc(m.nome)}${u===S.uid?" (tu)":""}</b><br><small>${esc(m.tipo==="prof"?"Prof · supervisione":m.ruolo)}${S.online.has(u)?" · online":""}</small></div><span class="pill">${aperte} aperte</span></div>`}).join("")}</div></div>`:""}).join("")}
+ <div class="card c6"><h3>Il tuo profilo</h3><form id="prof" style="display:flex;flex-direction:column;gap:10px"><label>Nome<input id="p-n" value="${esc(S.me.nome)}"></label>
+ <label>Ruolo<select id="p-r">${RUOLI.map(r=>`<option ${S.me.ruolo===r?"selected":""}>${r}</option>`).join("")}</select></label>
+ <label>Reparto<select id="p-rep">${REPARTI.map(r=>`<option value="${r.id}" ${S.me.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="" ${!S.me.reparto?"selected":""}>Tutto il team</option></select></label>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn">Salva profilo</button><button type="button" class="btn ghost" data-a="logout">Esci</button></div></form></div>
+ <div class="card c6"><h3>Aspetto</h3><div class="seg">${[["auto","Automatico"],["light","Chiaro"],["dark","Scuro"]].map(([k,n])=>`<button data-a="tema" data-id="${k}" class="${tema===k?"on":""}">${n}</button>`).join("")}</div>
+ <h3 style="margin-top:22px">Installa l'app</h3><p class="note" style="margin:0">iPhone: apri il sito in Safari, tocca Condividi e poi “Aggiungi alla schermata Home”.<br>Android e PC: in Chrome o Edge, menu ⋮ e poi “Installa app”.</p>${S.install?'<button class="btn gold sm" data-a="install" style="margin-top:10px">Installa ora</button>':""}</div></div>`}
+
+/* ----- FILE ----- */
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const fIcon=n=>{const e=(n.split(".").pop()||"").toLowerCase();return /png|jpe?g|gif|webp|heic/.test(e)?"🖼":/f3d|f3z|step|stp|stl|iges|igs|obj|3mf/.test(e)?"⬢":/pdf/.test(e)?"PDF":/mp4|mov|webm/.test(e)?"▶":/xlsx?|csv/.test(e)?"▦":"📄"};
+function fileRow(f){const t=f.task?S.tasks.find(x=>x.id===f.task):null;
+ return `<div class="row"><span class="av" style="background:${rep(f.reparto).c};border-radius:10px;font-size:11px">${esc(fIcon(f.nome||""))}</span><div class="grow"><b style="font-weight:600;overflow-wrap:anywhere">${esc(f.nome)}</b><br><small>${esc(nm(f.da))} · ${esc(new Date(f.ts).toLocaleDateString("it-IT",{day:"numeric",month:"short"}))} · ${kb(f.size||0)}${t?" · task: "+esc(t.titolo):""}${f.nota?" · "+esc(f.nota):""}</small></div><button class="btn gold sm" data-a="scarica" data-id="${esc(f.id)}">Apri</button>${f.da===S.uid||isProf()?`<button class="btn danger sm" data-a="delfile" data-id="${esc(f.id)}" aria-label="Elimina file">✕</button>`:""}</div>`}
+function vFile(){const f=S.fileFilter;let L=S.files;if(f!=="tutti")L=L.filter(x=>x.reparto===f);
+ return `<div class="top"><div><h1>File</h1><p>Progetti di Fusion, risultati delle simulazioni, foto. Massimo 50 MB a file.</p></div><button class="btn" data-a="upload">+ Carica file</button></div>
+ <div class="seg" style="margin-bottom:16px">${[["tutti","Tutti"],...REPARTI.map(r=>[r.id,r.n.split(" ")[0]])].map(([k,n])=>`<button data-a="ff" data-id="${k}" class="${f===k?"on":""}">${esc(n)}</button>`).join("")}</div>
+ <div class="card"><div class="list">${L.length?L.map(fileRow).join(""):'<div class="empty">Nessun file. Carica il primo con “Carica file”.</div>'}</div></div>`}
+function uploadForm(taskId){const t=taskId?S.tasks.find(x=>x.id===taskId):null;
+ openDlg(`<h2>Carica file</h2><label>File<input type="file" id="u-f" multiple required></label>
+ <label>Nota (facoltativa)<input id="u-n" placeholder="Es. versione 2 del fondo, Cd 0,42"></label>
+ <label>Reparto<select id="u-r">${REPARTI.map(r=>`<option value="${r.id}" ${(t?t.reparto:S.me.reparto)===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="">Tutto il team</option></select></label>
+ <label>Collegato alla task<select id="u-t"><option value="">Nessuna</option>${S.tasks.filter(x=>taskState(x)!=="fatta"||x.id===taskId).map(x=>`<option value="${esc(x.id)}" ${x.id===taskId?"selected":""}>${esc(x.titolo)}</option>`).join("")}</select></label>
+ <p class="muted" id="u-p" style="margin:0"></p>
+ <div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Carica</button></div>`,
+ async()=>{const files=[...$("#u-f").files];if(!files.length)return false;const big=files.find(x=>x.size>50*1048576);if(big){$("#u-p").textContent=big.name+" supera i 50 MB: mettilo su Google Drive e incolla il link nella task.";return false}
+  const nota=$("#u-n").value.trim(),reparto=$("#u-r").value,task=$("#u-t").value;let n=0;
+  for(const file of files){$("#u-p").textContent=`Carico ${++n} di ${files.length}: ${file.name}…`;
+   const path=`${reparto||"team"}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g,"_")}`;
+   const {error}=await sb.storage.from("file").upload(path,file,{contentType:file.type||"application/octet-stream"});
+   if(error){$("#u-p").textContent="Errore nel caricamento: "+error.message;return false}
+   await db.collection("file").add({nome:file.name,path,size:file.size,tipo:file.type,nota,reparto,task,da:S.uid,ts:Date.now()})}
+  const tk=task?S.tasks.find(x=>x.id===task):null;const per=tk?(tk.assignees||[]).filter(x=>x!==S.uid):[];
+  log(`${S.me.nome} ha caricato ${files.length>1?files.length+" file":"“"+files[0].name+"”"}${tk?" nella task “"+tk.titolo+"”":""}`,per);toast("Caricato")})}
+async function scarica(id){const f=S.files.find(x=>x.id===id);if(!f)return;const {data,error}=await sb.storage.from("file").createSignedUrl(f.path,300,{download:f.nome});
+ if(error){toast("Non riesco ad aprire il file");return}const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+async function delFile(id){const f=S.files.find(x=>x.id===id);if(!f)return;await sb.storage.from("file").remove([f.path]);await db.doc("file/"+id).delete();toast("File eliminato")}
+
+/* ----- ALTRO (menu sul telefono) ----- */
+function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
+
+/* ===== dialog ===== */
+let dlgSave=null,dlgDel=null,dlgX={};
+function openDlg(html,onSave,onDel,extra){const d=$("#dlg"),f=$("#dform");f.innerHTML=html;dlgSave=onSave;dlgDel=onDel;dlgX=extra||{};if(!d.open)d.showModal();f.querySelector("input,textarea")?.focus()}
+function closeDlg(){$("#dlg").close()}
+$("#dform").addEventListener("submit",async e=>{e.preventDefault();if(!dlgSave){closeDlg();return}const r=await dlgSave();if(r!==false)closeDlg()});
+$("#dform").addEventListener("click",async e=>{const b=e.target.closest("[data-x]");if(!b)return;const x=b.dataset.x;
+ if(x==="close")closeDlg();else if(x==="del"){if(b.dataset.sure){await dlgDel();closeDlg()}else{b.dataset.sure=1;b.textContent="Conferma eliminazione"}}else if(dlgX[x])dlgX[x]()});
+
+/* ===== eventi globali ===== */
+document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(!el||(el.closest("#dlg")&&!["scarica","delfile"].includes(el.dataset.a)))return;const a=el.dataset.a,id=el.dataset.id;
+ const confirmDel=async(fn)=>{if(el.dataset.sure){await fn()}else{el.dataset.sure=1;el.textContent="Sicuro?";setTimeout(()=>{if(el.isConnected){delete el.dataset.sure;el.textContent=el.textContent==="Sicuro?"?(el.getAttribute("aria-label")?"✕":"Elimina"):el.textContent}},3000)}};
+ try{switch(a){
+ case"newtask":taskForm();break;
+ case"opentask":openTask(id);break;
+ case"done":await toggleDone(id);break;
+ case"tf":S.taskFilter=id;render();break;
+ case"gara":garaForm();break;
+ case"newev":evForm();break;
+ case"day":S.calSel=id;render();break;
+ case"mprev":S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()-1,1);render();break;
+ case"mnext":S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+1,1);render();break;
+ case"delev":await confirmDel(()=>db.doc("eventi/"+id).delete());break;
+ case"delgara":await confirmDel(()=>db.doc("gare/"+id).delete());break;
+ case"newsp":spForm();break;
+ case"newspesa":spesaForm();break;
+ case"report":report(id);break;
+ case"delsp":await confirmDel(()=>db.doc("sponsor/"+id).delete());break;
+ case"delspesa":await confirmDel(()=>db.doc("spese/"+id).delete());break;
+ case"tema":setTema(id);break;
+ case"upload":uploadForm();break;
+ case"ff":S.fileFilter=id;render();break;
+ case"scarica":await scarica(id);break;
+ case"delfile":await confirmDel(()=>delFile(id));break;
+ case"logout":await sb.auth.signOut();location.hash="";break;
+ case"install":if(S.install){S.install.prompt();S.install=null;render()}break;
+ case"approva":await sb.from("members").update({approvato:true}).eq("id",id).then(chk);members.set(id,{...members.get(id),approvato:true});emit("members");log(nm(id)+" è entrato nel team");toast("Approvato");break;
+ case"rifiuta":await confirmDel(()=>db.doc("members/"+id).delete());break;
+ }}catch(x){err(x)}});
+document.addEventListener("submit",async e=>{if(e.target.id!=="prof")return;e.preventDefault();
+ try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,ruolo:$("#p-r").value,reparto:$("#p-rep").value});toast("Profilo salvato")}catch(x){err(x)}});
+function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v[0]===h)?h:"home";render();window.scrollTo(0,0)}
+addEventListener("hashchange",route);
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();S.install=e;if(S.view==="team")render()});
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+S.view=VIEWS.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):"home";
+boot().catch(e=>{console.error(e);$("#loadmsg").textContent="Qualcosa non ha funzionato nel caricamento."});
+}
+</script>
+</body>
+</html>
