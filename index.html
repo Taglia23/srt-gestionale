@@ -62,6 +62,7 @@ main{padding:calc(28px + env(safe-area-inset-top)) clamp(16px,4vw,44px) 110px;ma
 .tri{display:flex;height:4px;border-radius:4px;overflow:hidden;width:90px;margin-top:12px}.tri i{flex:1}
 .btn{border:0;border-radius:999px;padding:11px 18px;min-height:44px;font-weight:600;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;gap:8px}
 .btn.gold{background:var(--gold);color:#000}
+a.btn{text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .btn.sm{padding:7px 13px;min-height:36px;font-size:14px}
 .btn.danger{background:transparent;color:var(--red);box-shadow:inset 0 0 0 1px var(--line)}
@@ -196,12 +197,13 @@ team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 check:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
 I.file='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 I.more='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
+I.social='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 I.lab='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>';
-const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["lab","Lab ANSYS",I.lab],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
+const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["lab","Lab ANSYS",I.lab],["social","Social e link",I.social],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
 function adminId(){const a=Object.entries(S.members).filter(([,m])=>m.approvato).sort((x,y)=>String(x[1]._creato||"").localeCompare(String(y[1]._creato||""))||x[0].localeCompare(y[0]));return a[0]?.[0]}
 const isGestore=()=>!!S.me?.approvato&&(isAdmin()||isProf());
 const isAdmin=()=>S.uid&&adminId()===S.uid;
-function canSee(v){const r=S.me?.reparto;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();if(v==="lab")return r==="design"||isProf()||isAdmin();return true}
+function canSee(v){const r=S.me?.reparto;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();if(v==="lab")return r==="design"||isProf()||isAdmin();if(v==="social")return r==="social"||r==="sito"||r==="sponsor"||isProf()||isAdmin();return true}
 
 /* ===== dati: Supabase (tabelle docs e members) ===== */
 const cache={},members=new Map(),subs=[];
@@ -277,6 +279,7 @@ async function boot(){
  sub("spese","spese",(a,b)=>(b.data||"").localeCompare(a.data||""));
  sub("file","files",(a,b)=>(b.ts||0)-(a.ts||0));
  db.collection("foto").onSnapshot(()=>render());
+ db.collection("link").onSnapshot(()=>{if(S.view==="social")render()});
  db.collection("attivita").orderBy("ts","desc").limit(40).onSnapshot(s=>{S.att=s.docs.map(d=>({id:d.id,...d.data()}));render()});
  let started=false;
  sb.auth.onAuthStateChange((ev,session)=>{setTimeout(async()=>{clearTimeout(timer);
@@ -298,13 +301,13 @@ function render(){
  if(!canSee(S.view)){S.view="home"}
  const vs=VIEWS.filter(v=>canSee(v[0]));
  $("#nav").innerHTML=vs.filter(v=>v[0]!=="altro").map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id?"on":""}">${ic}${n}</a>`).join("");
- const inAltro=["economia","avanzamento","team","altro","lab"].includes(S.view);
+ const inAltro=["economia","avanzamento","team","altro","lab","social"].includes(S.view);
  $("#tabs").innerHTML=vs.filter(v=>["home","task","calendario","file","altro"].includes(v[0])).map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id||(id==="altro"&&inAltro)?"on":""}">${ic}${n}</a>`).join("");
  $("#mebox").innerHTML=`<b>${esc(S.me.nome)}</b><br><small class="muted">${esc(S.me.ruolo)} · ${esc(rep(S.me.reparto).n)}</small><br><a href="#team" style="color:var(--gold2);font-size:13px;font-weight:600">Profilo e impostazioni</a>`;
  const m=$("#main");
  const mtop=`<div class="mtop"><div class="logo"><img src="${LOGO}" alt=""></div><b>SRT Gestionale</b><a href="#team" style="margin-left:auto" class="btn ghost sm">${esc(S.me.nome.split(" ")[0])}</a></div>`;
  if(S.view==="lab"&&m.querySelector("iframe"))return;
- m.innerHTML=mtop+({home:vHome,task:vTask,calendario:vCal,file:vFile,lab:vLab,economia:vEco,avanzamento:vProg,team:vTeam,altro:vAltro}[S.view]||vHome)();
+ m.innerHTML=mtop+({home:vHome,task:vTask,calendario:vCal,file:vFile,lab:vLab,social:vSocial,economia:vEco,avanzamento:vProg,team:vTeam,altro:vAltro}[S.view]||vHome)();
  if(S.view==="home")tickCountdown();
 }
 
@@ -472,6 +475,28 @@ function memForm(id){const m=S.members[id];if(!m||!isGestore())return;
  <div class="acts">${id!==adminId()?'<button type="button" class="btn danger" data-x="del">Togli dal team</button>':""}<button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
  async()=>{try{await db.doc("members/"+id).update({tipo:$("#m-t").value,ruolo:$("#m-r").value,reparto:$("#m-rep").value});toast("Salvato")}catch(x){err(x);return false}},
  async()=>{try{await db.doc("members/"+id).delete();toast("Tolto dal team")}catch(x){err(x)}})}
+/* ----- SOCIAL E LINK ----- */
+const PIATT=[["instagram","Instagram","#E1306C",/instagram\.com/],["tiktok","TikTok","#000000",/tiktok\.com/],["facebook","Facebook","#1877F2",/facebook\.com|fb\.com/],["youtube","YouTube","#FF0000",/youtube\.com|youtu\.be/],["linkedin","LinkedIn","#0A66C2",/linkedin\.com/],["x","X","#000000",/(^|\/\/|\.)(x|twitter)\.com/],["canva","Canva","#00C4CC",/canva\.com/],["drive","Google Drive","#1FA463",/drive\.google|docs\.google/],["sito","Sito","#c9971f",/.*/]];
+const piatt=u=>PIATT.find(p=>p[3].test(String(u||"")))||PIATT[PIATT.length-1];
+const okUrl=u=>/^https:\/\//i.test(u);
+function linkCard(l){const p=piatt(l.url);const host=(()=>{try{return new URL(l.url).host.replace(/^www\./,"")}catch(e){return ""}})();
+ return `<div class="card c4" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="width:46px;height:46px;border-radius:14px;background:${p[2]};font-size:13px">${esc(p[1].slice(0,2).toUpperCase())}</span><div class="grow"><b>${esc(l.nome||p[1])}</b><br><small class="muted" style="overflow-wrap:anywhere">${esc(host)}</small></div></div>
+ ${l.nota?`<small class="muted">${esc(l.nota)}</small>`:""}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">${okUrl(l.url)?`<a class="btn gold sm" href="${esc(l.url)}" target="_blank" rel="noopener">Apri ${esc(p[1])}</a>`:'<span class="muted">Link non valido</span>'}<button class="btn ghost sm" data-a="copialink" data-id="${esc(l.id)}">Copia link</button><button class="btn ghost sm" data-a="editlink" data-id="${esc(l.id)}">Modifica</button></div></div>`}
+function vSocial(){const L=[...colOf("link")].map(([id,d])=>({id,...d})).sort((a,b)=>(a.ordine??99)-(b.ordine??99)||String(a.nome).localeCompare(String(b.nome)));
+ return `<div class="top"><div><h1>Social e link</h1><p>Le pagine del team a portata di tocco.</p></div><button class="btn" data-a="newlink">+ Aggiungi link</button></div>
+ <div class="grid">${L.length?L.map(linkCard).join(""):`<div class="card c12"><div class="empty">Nessun link ancora. Aggiungi Instagram, TikTok, Facebook, YouTube e il sito del team con “Aggiungi link”.</div></div>`}</div>`}
+function linkForm(l){l=l||{};openDlg(`<h2>${l.id?"Modifica link":"Nuovo link"}</h2>
+ <label>Indirizzo<input id="l-u" type="text" inputmode="url" autocapitalize="off" required placeholder="https://www.instagram.com/..." value="${esc(l.url||"")}"></label>
+ <label>Nome<input id="l-n" placeholder="Es. Instagram SRT" value="${esc(l.nome||"")}"></label>
+ <label>Nota (facoltativa)<input id="l-t" placeholder="Es. password nel gruppo, post ogni martedì" value="${esc(l.nota||"")}"></label>
+ <p class="muted" id="l-m" style="margin:0"></p>
+ <div class="acts">${l.id?'<button type="button" class="btn danger" data-x="del">Elimina</button>':""}<button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
+ async()=>{let u=$("#l-u").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;u=u.replace(/^http:\/\//i,"https://");if(!okUrl(u)){$("#l-m").textContent="Scrivi un indirizzo che inizia con https://";return false}
+  const d={url:u,nome:$("#l-n").value.trim()||piatt(u)[1],nota:$("#l-t").value.trim(),ordine:l.ordine??PIATT.indexOf(piatt(u))};
+  try{if(l.id)await db.doc("link/"+l.id).set(d);else await db.collection("link").add(d);toast("Salvato")}catch(x){err(x);return false}},
+ async()=>{try{await db.doc("link/"+l.id).delete();toast("Eliminato")}catch(x){err(x)}})}
+
 /* ----- FOTO PROFILO ----- */
 const slugN=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const FURL={},fWant=new Set();let fT=null;
@@ -537,7 +562,7 @@ async function delFile(id){const f=S.files.find(x=>x.id===id);if(!f)return;await
 /* ----- ALTRO (menu sul telefono) ----- */
 function vLab(){return `<div class="top"><div><h1>Lab ANSYS</h1><p>Simulazioni, classifica dei pezzi e file Fusion da testare.</p></div></div><iframe id="labf" src="lab.html?v=6" title="SRT ANSYS Lab" scrolling="no" style="display:block;width:100%;height:900px;border:0;background:transparent"></iframe>`}
 addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.srtLabH){const f=document.getElementById("labf");if(f)f.style.height=e.data.srtLabH+"px"}});
-function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["lab","Lab ANSYS","Simulazioni, classifica dei pezzi, file Fusion",I.lab],["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].filter(x=>canSee(x[0])).map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
+function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["lab","Lab ANSYS","Simulazioni, classifica dei pezzi, file Fusion",I.lab],["social","Social e link","Instagram, TikTok, Facebook, sito",I.social],["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].filter(x=>canSee(x[0])).map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
 
 /* ===== dialog ===== */
 let dlgSave=null,dlgDel=null,dlgX={};
@@ -572,6 +597,9 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  case"upload":uploadForm();break;
  case"fototeam":fotoTeamForm();break;
  case"editmem":memForm(id);break;
+ case"newlink":linkForm();break;
+ case"editlink":linkForm({id,...colOf("link").get(id)});break;
+ case"copialink":try{await navigator.clipboard.writeText(colOf("link").get(id)?.url||"");toast("Link copiato")}catch(x){toast("Non riesco a copiare")}break;
  case"ff":S.fileFilter=id;render();break;
  case"scarica":await scarica(id);break;
  case"delfile":await confirmDel(()=>delFile(id));break;
