@@ -327,27 +327,31 @@ function renderWelcome(){
 }
 
 /* ----- HOME ----- */
-function nextGara(){const t=today();return S.gare.find(g=>g.data>=t)}
+const fine=x=>x.dataFine&&x.dataFine>x.data?x.dataFine:x.data;
+function fmtRange(a,b){if(!b||b<=a)return fmtD(a);const A=parseD(a),B=parseD(b);if(A.getMonth()===B.getMonth()&&A.getFullYear()===B.getFullYear())return A.toLocaleDateString("it-IT",{weekday:"short",day:"numeric"})+" – "+fmtD(b);return fmtD(a)+" – "+fmtD(b)}
+function giorni(a,b){const out=[];const d=parseD(a),e=parseD(b&&b>a?b:a);for(let x=new Date(d);x<=e&&out.length<62;x.setDate(x.getDate()+1))out.push(ymd(x));return out}
+const piuGiorni=(id,val)=>`<div id="${id}-box" ${val?"":"hidden"}><label>Ultimo giorno<input type="date" id="${id}" value="${esc(val||"")}"></label></div><button type="button" class="btn ghost sm" id="${id}-btn" style="align-self:flex-start" onclick="const b=document.getElementById('${id}-box');b.hidden=!b.hidden;this.textContent=b.hidden?'+ Più giorni':'− Un giorno solo';if(b.hidden)document.getElementById('${id}').value=''">${val?"− Un giorno solo":"+ Più giorni"}</button>`;
+function nextGara(){const t=today();return S.gare.find(g=>fine(g)>=t)}
 function tickCountdown(){const g=nextGara(),box=$("#cd");if(!box||!g)return;
  const target=parseD(g.data);if(g.ora){const [h,mi]=g.ora.split(":");target.setHours(+h,+mi)}else target.setHours(9);
  let s=Math.max(0,Math.floor((target-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const mi=Math.floor(s/60),se=s%60;
  box.innerHTML=[[d,"giorni"],[h,"ore"],[mi,"min"],[se,"sec"]].map(([v,l])=>`<div><b>${pad(v)}</b><span>${l}</span></div>`).join("")}
-function hero(){const g=nextGara();
- return `<div class="hero c12"><div style="position:relative;z-index:1"><small>${g?"Prossima gara":"Countdown gara"}</small><h2>${g?esc(g.nome):"Nessuna gara in calendario"}</h2><div class="where">${g?esc(fmtD(g.data)+(g.luogo?" · "+g.luogo:"")):"Aggiungi la prima gara per far partire il countdown."}</div><div class="tri"><i style="background:#1e7a3c"></i><i style="background:#fff"></i><i style="background:#c4141e"></i></div></div>
- ${g?'<div class="cd" id="cd"></div>':`<button class="btn gold" data-a="gara">Aggiungi gara</button>`}</div>`}
+function hero(){const g=nextGara();const inCorso=g&&g.data<=today();
+ return `<div class="hero c12"><div style="position:relative;z-index:1"><small>${inCorso?"Gara in corso":g?"Prossima gara":"Countdown gara"}</small><h2>${g?esc(g.nome):"Nessuna gara in calendario"}</h2><div class="where">${g?esc(fmtRange(g.data,g.dataFine)+(g.luogo?" · "+g.luogo:"")):"Aggiungi la prima gara per far partire il countdown."}</div><div class="tri"><i style="background:#1e7a3c"></i><i style="background:#fff"></i><i style="background:#c4141e"></i></div></div>
+ ${inCorso?'<div class="cd"><div><b>In corso</b><span>forza SRT!</span></div></div>':g?'<div class="cd" id="cd"></div>':`<button class="btn gold" data-a="gara">Aggiungi gara</button>`}</div>`}
 function taskRow(t,compact){const st=taskState(t),a=t.assignees||[],mine=a.includes(S.uid),done=(t.done||[]).includes(S.uid),r=rep(t.reparto);
  return `<div class="row">${mine?`<button class="chk ${done?"on":""}" data-a="done" data-id="${esc(t.id)}" aria-label="${done?"Segna come non finita":"Ho finito"}">${done?I.check:""}</button>`:`<span class="dot" style="background:${r.c};margin:0 9px"></span>`}
  <div class="grow" data-a="opentask" data-id="${esc(t.id)}" style="cursor:pointer"><b style="font-weight:600">${esc(t.titolo)}</b><br><small>${esc(r.n)}${t.scadenza?" · scade "+esc(fmtD(t.scadenza)):""}${a.length>1?" · "+(t.done||[]).filter(x=>a.includes(x)).length+"/"+a.length+" hanno finito":""}</small></div>
  ${compact?"":`<div class="avs">${a.slice(0,4).map(u=>`<span class="av ${(t.done||[]).includes(u)?"ok":""}" style="background:${avCol(u)}" title="${esc(nm(u))}">${avIn(u)}</span>`).join("")}</div>`}${pillFor(st)}</div>`}
 function vHome(){
  const mie=S.tasks.filter(t=>(t.assignees||[]).includes(S.uid)&&taskState(t)!=="fatta");
- const t=today();const prossimi=[...S.events.filter(e=>e.data>=t).map(e=>({...e,k:"e"})),...S.gare.filter(g=>g.data>=t).map(g=>({...g,titolo:"Gara: "+g.nome,k:"g"}))].sort((a,b)=>(a.data+(a.ora||"")).localeCompare(b.data+(b.ora||""))).slice(0,5);
+ const t=today();const prossimi=[...S.events.filter(e=>fine(e)>=t).map(e=>({...e,k:"e"})),...S.gare.filter(g=>fine(g)>=t).map(g=>({...g,titolo:"Gara: "+g.nome,k:"g"}))].sort((a,b)=>(a.data+(a.ora||"")).localeCompare(b.data+(b.ora||""))).slice(0,5);
  const novita=S.att.filter(a=>a.da!==S.uid&&(!(a.per||[]).length||(a.per||[]).includes(S.uid))).slice(0,6);
  const ora=new Date().getHours();const saluto=ora<13?"Buongiorno":ora<18?"Buon pomeriggio":"Buonasera";
  return `<div class="top"><div><h1>${saluto}, ${esc(S.me.nome.split(" ")[0])}</h1><p>${esc(new Date().toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}))}</p></div><button class="btn" data-a="newtask">+ Nuova task</button></div>
  <div class="grid">${hero()}
  <div class="card c8"><h3>Le tue task</h3><div class="list">${mie.length?mie.map(x=>taskRow(x,true)).join(""):'<div class="empty">Nessuna task aperta per te.</div>'}</div></div>
- <div class="card c4"><h3>Prossimi impegni</h3><div class="list">${prossimi.length?prossimi.map(e=>`<div class="row"><span class="dot" style="background:${e.k==="g"?"var(--gold)":rep(e.reparto).c}"></span><div class="grow"><b style="font-weight:600">${esc(e.titolo)}</b><br><small>${esc(fmtD(e.data))}${e.ora?" · "+esc(e.ora):""}</small></div></div>`).join(""):'<div class="empty">Niente in programma.</div>'}</div></div>
+ <div class="card c4"><h3>Prossimi impegni</h3><div class="list">${prossimi.length?prossimi.map(e=>`<div class="row"><span class="dot" style="background:${e.k==="g"?"var(--gold)":rep(e.reparto).c}"></span><div class="grow"><b style="font-weight:600">${esc(e.titolo)}</b><br><small>${esc(fmtRange(e.data,e.dataFine))}${e.ora?" · "+esc(e.ora):""}</small></div></div>`).join(""):'<div class="empty">Niente in programma.</div>'}</div></div>
  <div class="card c12"><h3>Novità</h3><div class="list">${novita.length?novita.map(a=>`<div class="row"><span class="av" style="background:${avCol(a.da)}">${avIn(a.da)}</span><div class="grow">${esc(a.testo)}<br><small>${esc(new Date(a.ts).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</small></div></div>`).join(""):'<div class="empty">Ancora nessuna novità.</div>'}</div></div>
  </div>`}
 
@@ -402,23 +406,26 @@ function vCal(){
  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px">${REPARTI.map(r=>`<span class="muted" style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:${r.c}"></span>${esc(r.n)}</span>`).join("")}<span class="muted" style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:#000;box-shadow:0 0 0 2px var(--gold)"></span>Gara</span></div></div>
  <div class="card c4"><h3 style="text-transform:capitalize">${esc(fmtD(S.calSel))}</h3><div class="list">${sel.length?sel.map(x=>`<div class="row"><span class="dot" style="background:${x.c}"></span><div class="grow" ${x.act?`data-a="${x.act}" data-id="${esc(x.id)}" style="cursor:pointer"`:""}><b style="font-weight:600">${esc(x.t)}</b><br><small>${esc(x.s)}</small></div>${x.del?`<button class="btn danger sm" data-a="${x.del}" data-id="${esc(x.id)}">Elimina</button>`:""}</div>`).join(""):'<div class="empty">Niente in questo giorno.</div>'}</div></div></div>`}
 function dayItems(){const o={},add=(k,v)=>(o[k]=o[k]||[]).push(v);
- S.gare.forEach(g=>add(g.data,{t:"Gara: "+g.nome,s:(g.ora||"")+(g.luogo?" · "+g.luogo:""),c:"#000",id:g.id,del:"delgara"}));
- S.events.forEach(e=>add(e.data,{t:e.titolo,s:(e.ora?e.ora+" · ":"")+rep(e.reparto).n,c:rep(e.reparto).c,id:e.id,del:"delev"}));
+ S.gare.forEach(g=>{const G=giorni(g.data,g.dataFine);G.forEach((k,i)=>add(k,{t:"Gara: "+g.nome+(G.length>1?` (giorno ${i+1} di ${G.length})`:""),s:(g.ora||"")+(g.luogo?" · "+g.luogo:""),c:"#000",id:g.id,act:"editgara",del:"delgara"}))});
+ S.events.forEach(e=>{const G=giorni(e.data,e.dataFine);G.forEach((k,i)=>add(k,{t:e.titolo+(G.length>1?` (giorno ${i+1} di ${G.length})`:""),s:(e.ora?e.ora+" · ":"")+rep(e.reparto).n,c:rep(e.reparto).c,id:e.id,del:"delev"}))});
  S.tasks.filter(t=>t.scadenza).forEach(t=>add(t.scadenza,{t:"Scade: "+t.titolo,s:rep(t.reparto).n+" · "+taskState(t),c:rep(t.reparto).c,id:t.id,act:"opentask"}));
  return o}
 function evForm(){openDlg(`<h2>Nuovo impegno</h2><label>Cosa<input id="e-tit" required placeholder="Riunione del team"></label>
  <div class="two"><label>Giorno<input type="date" id="e-d" required value="${esc(S.calSel||today())}"></label><label>Ora<input type="time" id="e-o" value="14:30"></label></div>
+ ${piuGiorni("e-f","")}
  <label>Reparto<select id="e-r"><option value="">Tutto il team</option>${REPARTI.map(r=>`<option value="${r.id}">${r.n}</option>`).join("")}</select></label>
  <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="e-rep" style="width:20px;min-height:0;height:20px">Ripeti ogni settimana fino al 10 giugno</label>
  <div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn">Salva</button></div>`,
- async()=>{const base={titolo:$("#e-tit").value.trim(),data:$("#e-d").value,ora:$("#e-o").value,reparto:$("#e-r").value,da:S.uid};if(!base.titolo||!base.data)return false;
+ async()=>{const base={titolo:$("#e-tit").value.trim(),data:$("#e-d").value,dataFine:$("#e-f").value>$("#e-d").value?$("#e-f").value:"",ora:$("#e-o").value,reparto:$("#e-r").value,da:S.uid};if(!base.titolo||!base.data)return false;
   const dates=[base.data];if($("#e-rep").checked){const d=parseD(base.data);const end=parseD((d.getMonth()>5?d.getFullYear()+1:d.getFullYear())+"-06-10");for(let x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7);x<=end&&dates.length<45;x.setDate(x.getDate()+7))dates.push(ymd(x))}
   try{for(const dt of dates)await db.collection("eventi").add({...base,data:dt});toast(dates.length>1?dates.length+" impegni salvati":"Salvato");log(S.me.nome+" ha aggiunto “"+base.titolo+"” al calendario")}catch(x){err(x);return false}})}
-function garaForm(){openDlg(`<h2>Nuova gara</h2><label>Nome<input id="g-n" required placeholder="Finale regionale STEM Racing"></label>
- <div class="two"><label>Giorno<input type="date" id="g-d" required></label><label>Ora<input type="time" id="g-o" value="09:00"></label></div>
- <label>Luogo<input id="g-l"></label><div class="acts"><button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn gold">Salva</button></div>`,
- async()=>{const d={nome:$("#g-n").value.trim(),data:$("#g-d").value,ora:$("#g-o").value,luogo:$("#g-l").value.trim()};if(!d.nome||!d.data)return false;
-  try{await db.collection("gare").add(d);log("Nuova gara in calendario: "+d.nome);toast("Gara aggiunta")}catch(x){err(x);return false}})}
+function garaForm(g){g=g||{};openDlg(`<h2>${g.id?"Modifica gara":"Nuova gara"}</h2><label>Nome<input id="g-n" required placeholder="Qualifiche regionali Toscana" value="${esc(g.nome||"")}"></label>
+ <div class="two"><label>${g.dataFine?"Primo giorno":"Giorno"}<input type="date" id="g-d" required value="${esc(g.data||"")}"></label><label>Ora di inizio<input type="time" id="g-o" value="${esc(g.ora||"09:00")}"></label></div>
+ ${piuGiorni("g-f",g.dataFine)}
+ <label>Luogo<input id="g-l" value="${esc(g.luogo||"")}" placeholder="Da definire"></label><div class="acts">${g.id?'<button type="button" class="btn danger" data-x="del">Elimina</button>':""}<button type="button" class="btn ghost" data-x="close">Annulla</button><button class="btn gold">Salva</button></div>`,
+ async()=>{const d={nome:$("#g-n").value.trim(),data:$("#g-d").value,dataFine:$("#g-f").value>$("#g-d").value?$("#g-f").value:"",ora:$("#g-o").value,luogo:$("#g-l").value.trim()};if(!d.nome||!d.data)return false;
+  try{if(g.id){await db.doc("gare/"+g.id).set(d);toast("Gara aggiornata")}else{await db.collection("gare").add(d);log("Nuova gara in calendario: "+d.nome+" ("+fmtRange(d.data,d.dataFine)+")");toast("Gara aggiunta")}}catch(x){err(x);return false}},
+ async()=>{try{await db.doc("gare/"+g.id).delete();toast("Gara eliminata")}catch(x){err(x)}})}
 
 /* ----- ECONOMIA ----- */
 function vEco(){
@@ -549,6 +556,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  case"done":await toggleDone(id);break;
  case"tf":S.taskFilter=id;render();break;
  case"gara":garaForm();break;
+ case"editgara":garaForm(S.gare.find(x=>x.id===id));break;
  case"newev":evForm();break;
  case"day":S.calSel=id;render();break;
  case"mprev":S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()-1,1);render();break;
