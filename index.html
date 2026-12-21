@@ -194,7 +194,11 @@ team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 check:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
 I.file='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 I.more='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
-const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
+I.lab='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>';
+const VIEWS=[["home","Home",I.home],["task","Task",I.task],["calendario","Calendario",I.cal],["file","File",I.file],["lab","Lab ANSYS",I.lab],["economia","Economia",I.eco],["avanzamento","Avanzamento",I.prog],["team","Team",I.team],["altro","Altro",I.more]];
+function adminId(){const a=Object.entries(S.members).filter(([,m])=>m.approvato).sort((x,y)=>(x[1].dal||0)-(y[1].dal||0));return a[0]?.[0]}
+const isAdmin=()=>S.uid&&adminId()===S.uid;
+function canSee(v){const r=S.me?.reparto;if(v==="economia")return r==="sponsor"||isProf()||isAdmin();if(v==="lab")return r==="design"||isProf()||isAdmin();return true}
 
 /* ===== dati: Supabase (tabelle docs e members) ===== */
 const cache={},members=new Map(),subs=[];
@@ -287,14 +291,16 @@ function render(){
  if(!S.me.approvato){renderPending();return}
  const root=$("#root");
  if(!root.querySelector(".app")){root.innerHTML=`<div class="app"><nav class="side"><div class="brand"><div class="logo"><img src="${LOGO}" alt=""></div><div><b>Sarrocchi Racing Team</b><small>Gestionale</small></div></div><div class="nav" id="nav"></div><div class="me" id="mebox"></div></nav><main id="main"></main><nav class="tabs" id="tabs"></nav></div>`}
- const vs=VIEWS.filter(v=>v[0]!=="team"||true);
+ if(!canSee(S.view)){S.view="home"}
+ const vs=VIEWS.filter(v=>canSee(v[0]));
  $("#nav").innerHTML=vs.filter(v=>v[0]!=="altro").map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id?"on":""}">${ic}${n}</a>`).join("");
- const inAltro=["economia","avanzamento","team","altro"].includes(S.view);
+ const inAltro=["economia","avanzamento","team","altro","lab"].includes(S.view);
  $("#tabs").innerHTML=vs.filter(v=>["home","task","calendario","file","altro"].includes(v[0])).map(([id,n,ic])=>`<a href="#${id}" class="${S.view===id||(id==="altro"&&inAltro)?"on":""}">${ic}${n}</a>`).join("");
  $("#mebox").innerHTML=`<b>${esc(S.me.nome)}</b><br><small class="muted">${esc(S.me.ruolo)} · ${esc(rep(S.me.reparto).n)}</small><br><a href="#team" style="color:var(--gold2);font-size:13px;font-weight:600">Profilo e impostazioni</a>`;
  const m=$("#main");
  const mtop=`<div class="mtop"><div class="logo"><img src="${LOGO}" alt=""></div><b>SRT Gestionale</b><a href="#team" style="margin-left:auto" class="btn ghost sm">${esc(S.me.nome.split(" ")[0])}</a></div>`;
- m.innerHTML=mtop+({home:vHome,task:vTask,calendario:vCal,file:vFile,economia:vEco,avanzamento:vProg,team:vTeam,altro:vAltro}[S.view]||vHome)();
+ if(S.view==="lab"&&m.querySelector("iframe"))return;
+ m.innerHTML=mtop+({home:vHome,task:vTask,calendario:vCal,file:vFile,lab:vLab,economia:vEco,avanzamento:vProg,team:vTeam,altro:vAltro}[S.view]||vHome)();
  if(S.view==="home")tickCountdown();
 }
 
@@ -453,7 +459,7 @@ const onDot=u=>S.online.has(u)?'<span title="Online ora" style="position:absolut
 function vTeam(){const ids=Object.keys(S.members).filter(u=>S.members[u].approvato);const attesa=Object.keys(S.members).filter(u=>!S.members[u].approvato);const tema=document.documentElement.dataset.theme||"auto";
  return `<div class="top"><div><h1>Team</h1><p>${ids.length} persone · ${[...S.online].filter(u=>S.members[u]).length} online ora</p></div></div>
  <div class="grid">${attesa.length?`<div class="card c12" style="box-shadow:0 0 0 2px var(--gold)"><h3>Da approvare</h3><div class="list">${attesa.map(u=>`<div class="row"><span class="av" style="background:#6e6e73">${esc(ini(u))}</span><div class="grow"><b style="font-weight:600">${esc(nm(u))}</b><br><small>${esc(S.members[u].tipo==="prof"?"Prof":S.members[u].ruolo||"")} · ${esc(rep(S.members[u].reparto).n)}</small></div><button class="btn danger sm" data-a="rifiuta" data-id="${esc(u)}">Rifiuta</button><button class="btn gold sm" data-a="approva" data-id="${esc(u)}">Approva</button></div>`).join("")}</div></div>`:""}
- ${[...REPARTI,{id:"",n:"Supervisione e tutto il team",c:"#6e6e73"}].map(r=>{const L=ids.filter(u=>(S.members[u].reparto||"")===r.id);return L.length?`<div class="card c6"><h3><span class="dot" style="display:inline-block;background:${r.c};margin-right:8px"></span>${esc(r.n)}</h3><div class="list">${L.map(u=>{const m=S.members[u];const aperte=S.tasks.filter(t=>(t.assignees||[]).includes(u)&&taskState(t)!=="fatta").length;return `<div class="row"><span class="av" style="background:${r.c};position:relative">${esc(ini(u))}${onDot(u)}</span><div class="grow"><b style="font-weight:600">${esc(m.nome)}${u===S.uid?" (tu)":""}</b><br><small>${esc(m.tipo==="prof"?"Prof · supervisione":m.ruolo)}${S.online.has(u)?" · online":""}</small></div><span class="pill">${aperte} aperte</span></div>`}).join("")}</div></div>`:""}).join("")}
+ ${[...REPARTI,{id:"",n:"Supervisione e tutto il team",c:"#6e6e73"}].map(r=>{const L=ids.filter(u=>(S.members[u].reparto||"")===r.id);return L.length?`<div class="card c6"><h3><span class="dot" style="display:inline-block;background:${r.c};margin-right:8px"></span>${esc(r.n)}</h3><div class="list">${L.map(u=>{const m=S.members[u];const aperte=S.tasks.filter(t=>(t.assignees||[]).includes(u)&&taskState(t)!=="fatta").length;return `<div class="row"><span class="av" style="background:${r.c};position:relative">${esc(ini(u))}${onDot(u)}</span><div class="grow"><b style="font-weight:600">${esc(m.nome)}${u===S.uid?" (tu)":""}</b>${u===adminId()?' <span class="pill prog">Admin</span>':""}<br><small>${esc(m.tipo==="prof"?"Prof · supervisione":m.ruolo)}${S.online.has(u)?" · online":""}</small></div><span class="pill">${aperte} aperte</span></div>`}).join("")}</div></div>`:""}).join("")}
  <div class="card c6"><h3>Il tuo profilo</h3><form id="prof" style="display:flex;flex-direction:column;gap:10px"><label>Nome<input id="p-n" value="${esc(S.me.nome)}"></label>
  <label>Ruolo<select id="p-r">${RUOLI.map(r=>`<option ${S.me.ruolo===r?"selected":""}>${r}</option>`).join("")}</select></label>
  <label>Reparto<select id="p-rep">${REPARTI.map(r=>`<option value="${r.id}" ${S.me.reparto===r.id?"selected":""}>${r.n}</option>`).join("")}<option value="" ${!S.me.reparto?"selected":""}>Tutto il team</option></select></label>
@@ -491,7 +497,8 @@ async function scarica(id){const f=S.files.find(x=>x.id===id);if(!f)return;const
 async function delFile(id){const f=S.files.find(x=>x.id===id);if(!f)return;await sb.storage.from("file").remove([f.path]);await db.doc("file/"+id).delete();toast("File eliminato")}
 
 /* ----- ALTRO (menu sul telefono) ----- */
-function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
+function vLab(){return `<iframe src="lab.html" title="SRT ANSYS Lab" style="display:block;width:100%;height:calc(100vh - 150px);min-height:600px;border:0;border-radius:18px;box-shadow:0 0 0 1px var(--line)"></iframe>`}
+function vAltro(){return `<div class="top"><div><h1>Altro</h1></div></div><div class="grid">${[["lab","Lab ANSYS","Simulazioni, classifica dei pezzi, file Fusion",I.lab],["economia","Economia","Sponsor, spese e resoconti",I.eco],["avanzamento","Avanzamento","A che punto è ogni reparto",I.prog],["team","Team e profilo","Persone, approvazioni, tema, esci",I.team]].filter(x=>canSee(x[0])).map(([id,n,d,ic])=>`<a href="#${id}" class="card c12" style="display:flex;gap:14px;align-items:center;color:inherit;text-decoration:none"><span style="width:28px">${ic}</span><span class="grow"><b>${n}</b><br><small class="muted">${d}</small></span>›</a>`).join("")}</div>`}
 
 /* ===== dialog ===== */
 let dlgSave=null,dlgDel=null,dlgX={};
@@ -533,7 +540,7 @@ document.addEventListener("click",async e=>{const el=e.target.closest("[data-a]"
  }}catch(x){err(x)}});
 document.addEventListener("submit",async e=>{if(e.target.id!=="prof")return;e.preventDefault();
  try{await db.doc("members/"+S.uid).update({nome:$("#p-n").value.trim()||S.me.nome,ruolo:$("#p-r").value,reparto:$("#p-rep").value});toast("Profilo salvato")}catch(x){err(x)}});
-function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v[0]===h)?h:"home";render();window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);const nv=VIEWS.some(v=>v[0]===h)?h:"home";if(nv===S.view&&S.view==="lab")return;S.view=nv;render();window.scrollTo(0,0)}
 addEventListener("hashchange",route);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();S.install=e;if(S.view==="team")render()});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

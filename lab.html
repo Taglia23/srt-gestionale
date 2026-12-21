@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRT ANSYS Lab</title>
+<meta name="claude:search" content="App per registrare i risultati delle simulazioni ANSYS dei pezzi di una macchinina STEM Racing (ex F1 in Schools) e confrontarli per categoria. In alto c'è la foto scontornata della vettura vista dall'alto: si clicca su ala, fondo, ruote o corpo per vedere classifica, barre di confronto e tabella. Ha anche un archivio dei file Fusion 360 da testare. Ha il logo del team SRT e i suoi colori: nero, oro, blu, rosso e tricolore.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceef0,#111214);--ink:light-dark(#121315,#eceef0);--card:light-dark(#ffffff,#1b1d20);--soft:light-dark(#f4f5f6,#16181a);--line:light-dark(#d6d8dc,#2c2f34);--mut:light-dark(#5d626a,#99a0a8);--acc:light-dark(#a3000b,#e8343c);--accs:light-dark(#fbeced,#2a1315);--gold:#d79e18;--blue:#024a96;--grn:#016737;--red:#c20612;--bar:light-dark(#2b2e33,#c4c8ce);--hd:#0b0b0c;--hdi:#eceef0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:42px;padding:0 16px;font-weight:500;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,.part:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--red);color:#fff;border-color:var(--red)}
+button.pri:hover{background:#9d0009}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.scroll{overflow-x:auto}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--hd);color:var(--hdi)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:14px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo img{flex:none;background:#fff;border-radius:14px;padding:3px;display:block}
+.tri{height:5px;background:linear-gradient(90deg,var(--grn) 0 33.3%,#fff 33.3% 66.6%,var(--red) 66.6%)}
+.logo h1 b{color:var(--gold)}
+.logo h1{font-size:22px}
+.logo span{display:block;font-size:13px;color:#9aa0a8;font-weight:400}
+nav{display:flex;gap:4px;margin-inline-start:auto;background:#22252a;padding:4px;border-radius:12px}
+nav a{padding:9px 16px;border-radius:9px;color:#c9cdd3;text-decoration:none;font-weight:500;font-size:15px}
+nav a:hover{color:#fff}
+nav a[aria-current=page]{background:var(--red);color:#fff}
+#st{font-size:13px;color:#9aa0a8;width:100%;margin-top:-6px}
+@media(max-width:640px){nav{width:100%;margin:0}nav a{flex:1;text-align:center;padding-inline:6px}}
+</style>
+<header class="top"><div class="wrap">
+<div class="logo"><img src="logo.png" alt="Logo SRT" width="58" height="58"><div><h1>SRT <b>ANSYS Lab</b></h1><span>STEM Racing · banco prove aerodinamica</span></div></div>
+<nav><a href="#confronta">Confronta</a><a href="#analisi">Nuova analisi</a><a href="#file">File Fusion</a></nav>
+<div id="st">Collegamento all'archivio…</div>
+</div><div class="tri"></div></header>
+
+<style>
+.hero{background:var(--hd);color:var(--hdi);padding-bottom:26px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:22px;align-items:center}
+.stage{position:relative}
+.car{width:100%;height:auto;display:block;overflow:visible}
+.flow{stroke:#25282d;stroke-width:1.5;fill:none;stroke-dasharray:6 8;animation:fl 2.4s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-56}}
+#dim{transition:opacity .3s}
+.hot{fill:transparent;stroke:transparent;stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:fill .18s,stroke .18s}
+.hot:hover,.hot.hov{fill:rgba(215,158,24,.16);stroke:var(--gold)}
+.hot:focus{outline:none}.hot:focus-visible{stroke:#fff;stroke-width:2.5}
+.hot.on{fill:rgba(255,214,90,.10);stroke:var(--gold);stroke-width:3;filter:url(#glow)}
+.tag{cursor:pointer}
+.tag line{stroke:#4a4e55;stroke-width:1;transition:stroke .18s}
+.tag circle{fill:#4a4e55}
+.tag text{fill:#9aa0a8;font:500 15px Geist,sans-serif;text-anchor:middle;transition:fill .18s}
+.tag.hov text,.tag:hover text{fill:#fff}
+.tag.on line{stroke:var(--gold)}.tag.on circle{fill:var(--gold)}.tag.on text{fill:var(--gold);font-weight:700}
+.tip{position:absolute;pointer-events:none;background:#fff;color:#0b0b0c;font-size:13px;font-weight:500;padding:6px 10px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap;transform:translate(-50%,-130%)}
+.tip b{font-weight:700}
+.side h2{font-size:clamp(30px,4vw,44px)}
+.side .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.side .k div{background:#18191c;border-radius:12px;padding:12px;border-top:3px solid var(--gold)}
+.side .k div:nth-child(2){border-color:var(--blue)}.side .k div:nth-child(3){border-color:var(--red)}
+.side .k b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.side .k span{font-size:13px;color:#9aa0a8}
+.side .btns{display:flex;gap:8px;flex-wrap:wrap}
+.side .btns button{background:#22252a;border-color:#33373d;color:#eceef0}
+.side .btns button.pri{background:var(--red);border-color:var(--red)}
+.hint{font-size:13px;color:#8d939b;margin-top:6px}
+.cats{display:flex;gap:6px;padding-top:14px;overflow-x:auto}
+.cats button{flex:none;border-radius:999px;min-height:36px;padding:0 14px;background:#1d2024;border-color:#2e3237;color:#c9cdd3;font-size:14px}
+.cats button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#0b0b0c}
+.catbar{display:flex;gap:8px;align-items:flex-end}.catbar .cats{flex:1}
+.manbtn{flex:none;min-height:36px;border-radius:999px;background:transparent;border:1px dashed #555a62;color:#eceef0;font-size:14px;padding:0 14px}
+.manbtn[aria-expanded=true]{border-style:solid;border-color:var(--gold);color:var(--gold)}
+.pman{margin-top:12px;background:#16181b;border:1px solid #2e3237;border-radius:14px;padding:16px;display:grid;gap:12px}
+.padd{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.padd label{display:grid;gap:4px;color:#9aa0a8;font-size:14px;flex:1 1 240px}
+.padd input[type=text],.padd input:not([type]){background:#0f1012;border:1px solid #33373d;color:#eceef0;border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px}
+.padd .chk{flex:0 0 auto;display:flex;align-items:center;gap:8px;color:#c9cdd3;min-height:44px}
+.padd .chk input{width:20px;height:20px;accent-color:#c20612}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.pman[hidden]{display:none}
+.pi{display:flex;align-items:center;gap:8px;background:#1d2024;border-radius:10px;padding:8px 10px;color:#eceef0}
+.pi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi small{color:#8d939b;font-size:12px;display:block}
+.pi button{min-height:34px;padding:0 10px;font-size:13px;background:#26292e;border-color:#383c42;color:#eceef0}
+.pi button.rm{color:#ff6b6b}.pi button.rm.sure{background:#c20612;border-color:#c20612;color:#fff}
+.placing .car{cursor:crosshair}.placing #hots,.placing .tags,.placing #pins{pointer-events:none}
+.pin .dot{fill:rgba(11,11,12,.75);stroke:var(--gold);stroke-width:2.5}
+.pin .core{fill:var(--gold);pointer-events:none}
+.pin text{fill:#fff;font:600 14px Geist,sans-serif;paint-order:stroke;stroke:#0b0b0c;stroke-width:4px;pointer-events:none}
+.pin.on .dot,.pin .dot.on{fill:rgba(194,6,18,.85)}
+.pin{cursor:pointer}
+.cats small{opacity:.6;margin-inline-start:6px}
+@media(max-width:820px){.hgrid{grid-template-columns:1fr}}
+</style>
+<section class="hero"><div class="wrap">
+<div class="hgrid">
+<div>
+<div class="stage" id="stage">
+<svg class="car" id="car" viewBox="-14 -40 803 322" role="group" aria-label="Foto della vettura SRT vista dall'alto: clicca un pezzo">
+<defs>
+<mask id="spot"><rect x="-14" y="-40" width="803" height="322" fill="white"/><g id="spotHole" fill="black"></g></mask>
+<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="flr" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="390" cy="122" rx="420" ry="135" fill="url(#flr)"/>
+<path class="flow" d="M789 -22 H-14 M789 262 H-14"/>
+<ellipse cx="392" cy="236" rx="360" ry="10" fill="#000" opacity=".45"/>
+<image href="car.png" x="0" y="0" width="775" height="240"/>
+<rect id="dim" x="-14" y="-40" width="803" height="322" fill="#0b0b0c" opacity="0" mask="url(#spot)" pointer-events="none"/>
+<g id="hots">
+<polygon class="hot" data-c="corpo" tabindex="0" aria-label="Corpo vettura" points="86,80 230,74 262,44 300,40 452,46 560,95 680,108 766,122 680,136 560,150 452,194 300,200 262,196 230,168 86,164"/>
+<polygon class="hot" data-c="fondo" tabindex="0" aria-label="Fondo" points="262,30 300,19 470,20 483,37 452,46 300,40 262,44"/>
+<polygon class="hot" data-c="fondo" aria-hidden="true" points="262,210 300,221 470,220 483,203 452,194 300,200 262,196"/>
+<polygon class="hot" data-c="assali" tabindex="0" aria-label="Assali e supporti" points="558,64 624,64 624,181 558,181"/>
+<rect class="hot" data-c="ruote" tabindex="0" aria-label="Ruote" x="140" y="9" width="111" height="49" rx="12"/>
+<rect class="hot" data-c="ruote" aria-hidden="true" x="137" y="151" width="111" height="57" rx="12"/>
+<rect class="hot" data-c="ruote" aria-hidden="true" x="549" y="21" width="97" height="45" rx="12"/>
+<rect class="hot" data-c="ruote" aria-hidden="true" x="544" y="179" width="95" height="50" rx="12"/>
+<polygon class="hot" data-c="ala-post" tabindex="0" aria-label="Ala posteriore" points="20,22 78,17 82,190 22,196"/>
+<ellipse class="hot" data-c="co2" tabindex="0" aria-label="Alloggiamento CO2" cx="15" cy="110" rx="11" ry="38"/>
+<polygon class="hot" data-c="ala-ant" tabindex="0" aria-label="Ala anteriore" points="652,24 746,28 748,110 768,119 768,127 748,135 746,218 652,222 652,200 700,198 700,140 706,130 706,114 700,108 700,47 652,46"/>
+</g>
+<g class="tags">
+<g class="tag" data-c="ala-post"><line x1="49" y1="16" x2="49" y2="-16"/><circle cx="49" cy="16" r="2.5"/><text x="49" y="-22">Ala posteriore</text></g>
+<g class="tag" data-c="ruote"><line x1="196" y1="9" x2="196" y2="-16"/><circle cx="196" cy="9" r="2.5"/><text x="196" y="-22">Ruote</text></g>
+<g class="tag" data-c="fondo"><line x1="370" y1="24" x2="370" y2="-16"/><circle cx="370" cy="24" r="2.5"/><text x="370" y="-22">Fondo</text></g>
+<g class="tag" data-c="corpo"><line x1="520" y1="96" x2="520" y2="-16"/><circle cx="520" cy="96" r="2.5"/><text x="520" y="-22">Corpo vettura</text></g>
+<g class="tag" data-c="ala-ant"><line x1="722" y1="26" x2="722" y2="-16"/><circle cx="722" cy="26" r="2.5"/><text x="722" y="-22">Ala anteriore</text></g>
+<g class="tag" data-c="co2"><line x1="15" y1="148" x2="15" y2="256"/><circle cx="15" cy="148" r="2.5"/><text x="15" y="272">CO2</text></g>
+<g class="tag" data-c="assali"><line x1="591" y1="182" x2="591" y2="256"/><circle cx="591" cy="182" r="2.5"/><text x="591" y="272">Assali</text></g>
+</g>
+<g id="pins"></g>
+</svg>
+<div class="tip" id="tip" hidden></div>
+</div>
+<div class="hint">La vera vettura SRT vista dall'alto: passa il mouse su un pezzo e cliccalo per vederne le analisi. Riclicca per tornare a tutta la vettura. Il fondo si vede dai bordi ai lati delle pance.</div>
+</div>
+<div class="side">
+<span class="mut" style="color:#9aa0a8">Pezzo selezionato</span>
+<h2 id="hName">Tutta la vettura</h2>
+<div class="k"><div><b id="hAn">0</b><span>analisi</span></div><div><b id="hFile">0</b><span>file da testare</span></div><div><b id="hBest">–</b><span>miglior drag (N)</span></div></div>
+<div class="btns"><button class="pri" id="hAdd">+ Nuova analisi</button><button id="hUp">Carica file Fusion</button></div>
+</div>
+</div>
+<div class="catbar"><div class="cats" id="cats"></div><button id="pManBtn" class="manbtn" aria-expanded="false">Gestisci pezzi</button></div>
+<div class="pman" id="pMan" hidden>
+<div class="padd"><label>Nuovo pezzo<input id="p-nome" placeholder="es. Pance laterali, Halo, Diffusore…" maxlength="40"></label><label class="chk"><input type="checkbox" id="p-pin" checked> Posizionalo sulla foto</label><button class="pri" id="pAdd">Aggiungi pezzo</button></div>
+<div class="mut" id="pMsg"></div>
+<div class="plist" id="pList"></div>
+</div>
+</div></section>
+
+<style>
+main{padding-block:28px 10px}
+section[hidden]{display:none}
+.sh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:16px}
+.sh h2{font-size:26px}
+.metrics{display:flex;gap:4px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:12px}
+.metrics button{border:0;min-height:36px;padding:0 12px;font-size:14px;background:none;border-radius:8px}
+.metrics button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+.read>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.read>div.top{background:var(--accs);border-color:var(--acc)}
+.read b{display:block;font-size:clamp(28px,4vw,38px);font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0}
+.read .top b{color:var(--acc)}
+.row{display:grid;grid-template-columns:34px minmax(0,200px) minmax(0,1fr) 96px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.pos{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;background:var(--soft);color:var(--mut)}
+.row.best .pos{background:var(--gold);color:#0b0b0c}
+.row .n{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.track{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:7px;transition:width .4s}
+.row.best .fill{background:var(--red)}
+.row .v{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+.row .v small{color:var(--mut);font-weight:400}
+.empty{padding:34px 10px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:18px;font-weight:600;margin-bottom:6px}
+.empty a{display:inline-block;margin-top:14px;background:var(--red);color:#fff;text-decoration:none;padding:10px 18px;border-radius:10px;font-weight:500}
+.tcard{margin-top:16px;padding:6px 18px 16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;color:var(--mut);font-size:13px;white-space:nowrap}
+td.hi{color:var(--acc);font-weight:600}
+tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
+td img{width:60px;height:40px;object-fit:cover;border-radius:6px;display:block}
+.bar2{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+@media(max-width:600px){.row{grid-template-columns:30px minmax(0,1fr) 84px}.row .track{grid-column:2/-1;order:3}}
+</style>
+<main class="wrap">
+<section id="v-confronta">
+<div class="sh"><h2>Classifica <span id="cTitle" class="mut" style="font-size:18px;font-weight:500"></span></h2><div class="metrics" id="metrics"></div></div>
+<div class="read" id="read"></div>
+<div class="card" id="scale"></div>
+<div class="card tcard"><div class="scroll"><table class="stack" id="tbl"></table></div>
+<div class="bar2"><button id="csv">Copia tabella per Excel</button><span class="mut" id="csvMsg"></span><span class="mut" style="margin-inline-start:auto">Clicca una riga per modificarla · in rosso il migliore di ogni colonna</span></div></div>
+</section>
+
+<style>
+form{display:grid;gap:16px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.grp h3{grid-column:1/-1;font-size:17px;display:flex;align-items:center;gap:10px}
+.grp h3 i{width:8px;height:20px;border-radius:3px;background:var(--gold);display:inline-block}
+.grp h3 small{font-weight:400;color:var(--mut);font-size:14px}
+label{display:grid;gap:5px;font-size:14px;color:var(--mut);font-weight:500}
+input,select,textarea{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);min-height:44px;font-weight:400;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);background:var(--card)}
+textarea{min-height:90px;resize:vertical}
+.full{grid-column:1/-1}
+.u{position:relative}.u input{padding-inline-end:46px;width:100%}.u em{position:absolute;inset-inline-end:12px;bottom:11px;font-style:normal;color:var(--mut);font-size:14px;pointer-events:none}
+.imgdrop{border:2px dashed var(--line);border-radius:12px;padding:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.imgdrop{flex-direction:column;align-items:stretch;transition:border-color .15s,background .15s}
+.imgdrop.over{border-color:var(--gold);background:var(--accs)}
+.imgtop{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.ph{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid}
+.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in;background:#000}
+.ph input{border:0;border-top:1px solid var(--line);border-radius:0;min-height:38px;font-size:14px;background:var(--card)}
+.ph .x{position:absolute;top:6px;right:6px;min-height:30px;width:30px;padding:0;border-radius:50%;background:rgba(11,11,12,.75);color:#fff;border:0;font-size:16px;line-height:1}
+.ph .cov{position:absolute;top:6px;left:6px;background:var(--gold);color:#0b0b0c;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.ph .mvl{position:absolute;bottom:44px;left:6px;min-height:28px;padding:0 8px;font-size:12px;background:rgba(11,11,12,.75);color:#fff;border:0}
+.thumb{position:relative;display:inline-block;cursor:zoom-in}.thumb span{position:absolute;right:-6px;bottom:-6px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px}
+.lb{position:fixed;inset:0;background:rgba(5,5,6,.92);z-index:50;display:grid;grid-template-rows:auto 1fr auto;padding:16px;gap:10px;color:#eceef0}
+.lb[hidden]{display:none}
+.lb .bar{display:flex;align-items:center;gap:10px}.lb .bar b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb button{background:#22252a;border-color:#383c42;color:#eceef0}
+.lb .img{display:grid;place-items:center;min-height:0}.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.lb .cap{text-align:center;color:#c9cdd3;min-height:22px}
+.lb .nav{display:flex;justify-content:center;gap:10px}
+.act{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stick{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line)}
+.danger{color:#d32f2f}
+</style>
+<section id="v-analisi" hidden>
+<div class="sh"><h2 id="fTitle">Nuova analisi</h2><span class="mut">Lascia vuoto quello che non hai misurato</span></div>
+<form id="frm">
+<div class="grp"><h3><i></i>Il pezzo</h3>
+<label>Nome del pezzo<input id="f-pezzo" required placeholder="es. Fondo con canali laterali"></label>
+<label>Categoria<select id="f-cat"></select></label>
+<label>Versione<input id="f-ver" placeholder="es. v3"></label>
+<label>File Fusion collegato<select id="f-file"></select></label>
+</div>
+<div class="grp"><h3><i></i>Condizioni della simulazione</h3>
+<label>Data<input id="f-data" type="date"></label>
+<label class="u">Velocità aria<input id="f-vel" inputmode="decimal" placeholder="20"><em>m/s</em></label>
+<label>Mesh / fedeltà<input id="f-mesh" placeholder="es. fedeltà 60%"></label>
+</div>
+<div class="grp"><h3><i></i>Risultati <small>le virgole vanno bene</small></h3>
+<label class="u">Resistenza (drag)<input id="f-drag" inputmode="decimal"><em>N</em></label>
+<label class="u">Deportanza (downforce)<input id="f-down" inputmode="decimal"><em>N</em></label>
+<label>Cd<input id="f-cd" inputmode="decimal"></label>
+<label>Cl<input id="f-cl" inputmode="decimal"></label>
+<label class="u">Pressione max<input id="f-pmax" inputmode="decimal"><em>Pa</em></label>
+<label class="u">Pressione min<input id="f-pmin" inputmode="decimal"><em>Pa</em></label>
+<label class="u">Massa<input id="f-massa" inputmode="decimal"><em>g</em></label>
+</div>
+<div class="grp"><h3><i></i>Screenshot e note</h3>
+<div class="full imgdrop" id="imgDrop"><div class="imgtop"><label style="flex:1 1 220px">Screenshot del risultato ANSYS (puoi sceglierne più di uno)<input id="f-img" type="file" accept="image/*" multiple></label><span class="mut">Oppure trascinale qui, o incolla uno screenshot con Ctrl+V. La prima foto è la copertina.</span></div><div class="gal" id="prevBox"></div></div>
+<label class="full">Note<textarea id="f-note" placeholder="Cosa hai cambiato rispetto alla versione prima, cosa si vede nei flussi…"></textarea></label>
+</div>
+<div class="act stick"><button class="pri" type="submit" id="save">Salva analisi</button><button type="button" id="new">Svuota</button><button type="button" id="del" class="danger" hidden>Elimina</button><span class="mut" id="fMsg"></span></div>
+</form>
+</section>
+
+<style>
+.drop{border:2px dashed var(--line);border-radius:16px;padding:26px;display:grid;gap:14px;background:var(--card);text-align:center;justify-items:center;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--gold);background:var(--accs)}
+.drop .big{font-size:19px;font-weight:600}
+.drop .act{justify-content:center}
+.pick{position:relative;overflow:hidden}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}
+.col{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px}
+.col h3{font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.col h3 span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:13px;color:var(--mut)}
+.col.c1 h3::before,.col.c2 h3::before,.col.c3 h3::before{content:"";width:10px;height:10px;border-radius:50%;margin-inline-end:8px}
+.col h3 em{font-style:normal;margin-inline-end:auto;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;gap:6px}
+.fc b{font-weight:600;overflow-wrap:anywhere}
+.fc .p{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.fc .act button{min-height:34px;padding:0 10px;font-size:13px}
+.fc select{min-height:34px;padding:4px 8px;font-size:13px}
+#inst{display:none;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--accs);border-radius:10px;padding:10px 14px}
+</style>
+<section id="v-file" hidden>
+<div class="sh"><h2>File Fusion da testare</h2><span class="mut">Trascina, poi sposta lo stato man mano che li provi</span></div>
+<div class="drop" id="drop">
+<div class="big">Trascina qui i file esportati da Fusion</div>
+<div class="mut">.f3d, .step, .stl, .iges… anche più di uno insieme</div>
+<div class="act"><label>Categoria<select id="up-cat"></select></label><label>Versione<input id="up-ver" placeholder="es. v2"></label><label>&nbsp;<button type="button" class="pick pri">Scegli file<input type="file" id="up" multiple accept=".f3d,.f3z,.step,.stp,.stl,.igs,.iges,.obj,.sat,.x_t" aria-label="Scegli file Fusion"></button></label></div>
+<div class="mut" id="upMsg"></div>
+
+</div>
+<div class="cols" id="cols"></div>
+</section>
+</main>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto dell'analisi"><div class="bar"><b id="lbT"></b><span id="lbN" class="mut" style="color:#9aa0a8"></span><button id="lbX">Chiudi</button></div><div class="img"><img id="lbI" alt=""></div><div><div class="cap" id="lbC"></div><div class="nav"><button id="lbP">‹ Precedente</button><button id="lbNx">Successiva ›</button></div></div></div>
+<p class="wrap mut" style="padding-block:20px 30px">Analisi, screenshot e file sono salvati nell'archivio del gestionale SRT e li vede tutto il team. Massimo 50 MB a file.</p>
+
+<script>
+{
+const DEF=[["corpo","Corpo vettura"],["ala-ant","Ala anteriore"],["ala-post","Ala posteriore"],["fondo","Fondo"],["ruote","Ruote"],["assali","Assali e supporti"],["co2","Alloggiamento CO2"],["vettura","Vettura completa"],["altro","Altro"]];
+let CATS=DEF.map(c=>[...c]);
+const catName=k=>(CATS.find(c=>c[0]===k)||[,"Altro"])[1];
+const M=[{k:"drag",l:"Resistenza",u:"N",best:"min"},{k:"down",l:"Deportanza",u:"N",best:"max"},{k:"eff",l:"Efficienza",u:"",best:"max"},{k:"cd",l:"Cd",u:"",best:"min"},{k:"cl",l:"Cl",u:"",best:"max"},{k:"massa",l:"Massa",u:"g",best:"min"},{k:"pmax",l:"Pressione max",u:"Pa",best:"min"}];
+const STATI=[["da-testare","Da testare","#9aa0a8"],["in-test","In test","#024a96"],["testato","Testato","#016737"]];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{v=String(v??"").trim().replace(",",".");if(v==="")return null;const n=Number(v);return isFinite(n)?n:null};
+const fmt=v=>v==null?"–":(Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):Math.abs(v)>=1?v.toFixed(2):v.toFixed(3)).replace(".",",");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const S={cat:"all",imgs:[],pm:false,placing:null,metric:"drag",an:[],files:[],edit:null,img:null,anOk:false,fOk:false};
+let excl=new Set();try{excl=new Set(JSON.parse(localStorage.getItem("excl")||"[]"))}catch(e){}
+let DB=null,AS=null,D=null;
+
+const effOf=a=>a.drag&&a.down!=null?a.down/a.drag:null;
+const val=(a,k)=>k==="eff"?effOf(a):a[k];
+const inCat=a=>S.cat==="all"||a.cat===S.cat;
+
+function renderCats(){
+  const keys=new Set(CATS.map(c=>c[0]));document.querySelectorAll("#hots [data-c],.tags [data-c]").forEach(e=>e.style.display=keys.has(e.dataset.c)?"":"none");
+  const n=k=>k==="all"?S.an.length:S.an.filter(a=>a.cat===k).length;
+  $("cats").innerHTML=[["all","Tutte"],...CATS].map(([k,l])=>`<button data-c="${k}" aria-pressed="${S.cat===k}">${esc(l)}<small>${n(k)}</small></button>`).join("");
+  $("cTitle").textContent=S.cat==="all"?"· tutte le categorie":"· "+catName(S.cat);
+  document.querySelectorAll("#car [data-c]").forEach(p=>p.classList.toggle("on",S.cat===p.dataset.c||S.cat==="vettura"));spot();
+  $("hName").textContent=S.cat==="all"?"Tutta la vettura":catName(S.cat);
+  const an=S.an.filter(inCat);$("hAn").textContent=an.length;
+  $("hFile").textContent=S.files.filter(f=>inCat(f)&&(f.stato||"da-testare")!=="testato").length;
+  const d=an.map(a=>a.drag).filter(v=>v!=null);$("hBest").textContent=d.length?fmt(Math.min(...d)):"–";
+}
+function renderMetrics(){
+  $("metrics").innerHTML=M.map(m=>`<button data-m="${m.k}" aria-pressed="${S.metric===m.k}">${m.l}</button>`).join("");
+}
+function bestOf(list,m){const vs=list.map(a=>val(a,m.k)).filter(v=>v!=null);if(!vs.length||!m.best)return null;return m.best==="min"?Math.min(...vs):Math.max(...vs)}
+function renderCompare(){
+  const m=M.find(x=>x.k===S.metric);
+  const all=S.an.filter(inCat);
+  const list=all.filter(a=>!excl.has(a.id)&&val(a,m.k)!=null).sort((a,b)=>m.best==="max"?val(b,m.k)-val(a,m.k):val(a,m.k)-val(b,m.k));
+  if(!S.anOk){$("scale").innerHTML='<div class="empty">Caricamento…</div>'}
+  else if(!list.length){$("scale").innerHTML=`<div class="empty"><b>${all.length?"Nessun valore di “"+esc(m.l)+"” qui":"Ancora nessuna analisi"}</b>${all.length?"Scegli un'altra misura in alto o completa le analisi.":"Fai una simulazione su ANSYS e inserisci i risultati: qui comparirà la classifica delle versioni."}<br><a href="#analisi">+ Aggiungi un'analisi</a></div>`}
+  else{
+    const max=Math.max(...list.map(a=>Math.abs(val(a,m.k))))||1;
+    $("scale").innerHTML=list.map((a,i)=>`<div class="row${i===0?" best":""}"><div class="pos">${i+1}</div><div class="n">${esc(a.pezzo)}<small>${esc([a.ver,S.cat==="all"?catName(a.cat):"",a.vel!=null?fmt(a.vel)+" m/s":""].filter(Boolean).join(" · "))}</small></div><div class="track"><div class="fill" style="width:${Math.max(2,Math.abs(val(a,m.k))/max*100)}%"></div></div><div class="v">${fmt(val(a,m.k))} <small>${esc(m.u)}</small></div></div>`).join("");
+  }
+  const b=list[0],w=list[list.length-1];
+  const diff=b&&w&&b!==w&&val(w,m.k)?((val(b,m.k)-val(w,m.k))/Math.abs(val(w,m.k))*100):null;
+  const ne=all.filter(a=>excl.has(a.id)).length;
+  $("read").innerHTML=`<div class="top"><span class="mut">Migliore per ${esc(m.l.toLowerCase())}</span><b>${b?fmt(val(b,m.k))+" "+esc(m.u):"–"}</b><span class="mut">${b?esc(b.pezzo+(b.ver?" · "+b.ver:"")):"nessun dato ancora"}</span></div>
+  <div><span class="mut">Vantaggio sulla peggiore</span><b>${diff==null?"–":(diff>0?"+":"")+fmt(diff)+" %"}</b><span class="mut">${w&&w!==b?"peggiore: "+esc(w.pezzo+(w.ver?" · "+w.ver:"")):"servono almeno due analisi"}</span></div>
+  <div><span class="mut">Analisi in questa vista</span><b>${all.length}</b><span class="mut">${ne?ne+" escluse dalla classifica":"tutte in classifica"}</span></div>`;
+  const bests=Object.fromEntries(M.map(x=>[x.k,bestOf(all,x)]));
+  const cols=M.filter(x=>x.k!=="pmax");
+  $("tbl").innerHTML=`<thead><tr><th></th><th>Pezzo</th><th>Categoria</th><th>Data</th><th>m/s</th>${cols.map(x=>`<th>${x.l}${x.u?" ("+x.u+")":""}</th>`).join("")}<th>Escludi</th></tr></thead><tbody>${
+    all.length?all.slice().sort((a,b)=>(b.data||"").localeCompare(a.data||"")).map(a=>`<tr class="click" data-id="${esc(a.id)}"><td>${(()=>{const im=imgsOf(a);return im.length?`<span class="thumb" data-lb="${esc(a.id)}" title="Apri le foto"><img alt="" src="${esc(srcOf(im[0]))}">${im.length>1?`<span>${im.length}</span>`:""}</span>`:""})()}</td><td><b style="font-weight:600">${esc(a.pezzo)}</b> <span class="mut">${esc(a.ver||"")}</span></td><td>${esc(catName(a.cat))}</td><td>${esc(a.data||"")}</td><td>${fmt(a.vel)}</td>${cols.map(x=>{const v=val(a,x.k);return `<td class="${v!=null&&v===bests[x.k]&&all.length>1?"hi":""}">${fmt(v)}</td>`}).join("")}<td><input type="checkbox" class="ex" data-id="${esc(a.id)}" ${excl.has(a.id)?"checked":""} aria-label="Escludi dalla classifica" style="min-height:22px;width:22px;accent-color:#c20612"></td></tr>`).join(""):`<tr><td colspan="${cols.length+6}" class="mut" style="text-align:center;padding:20px">La tabella si riempie con le analisi che salvi.</td></tr>`}</tbody>`;
+}
+function renderFileSelect(){
+  const cur=$("f-file").value;
+  $("f-file").innerHTML='<option value="">— nessuno —</option>'+S.files.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}${f.ver?" ("+esc(f.ver)+")":""}</option>`).join("");
+  $("f-file").value=cur;
+}
+function renderFiles(){
+  const list=S.files.filter(inCat);
+  $("cols").innerHTML=STATI.map(([k,l,c])=>{const fs=list.filter(f=>(f.stato||"da-testare")===k);return `<div class="col"><h3><em><i class="dot" style="background:${c}"></i>${l}</em><span>${fs.length}</span></h3>${fs.map(f=>{
+    const n=S.an.filter(a=>a.file===f.id).length;
+    return `<div class="fc"><b>${esc(f.nome)}</b><span class="mut">${esc(catName(f.cat))}${f.ver?" · "+esc(f.ver):""}${f.size?" · "+(f.size/1048576).toFixed(1).replace(".",",")+" MB":""}${n?" · "+n+" analisi":""}</span>${f.path?`<span class="p">${esc(f.path)}</span>`:`<span class="p">Solo registrato, file non copiato sul PC</span>`}
+    <div class="act"><select class="stato" data-id="${esc(f.id)}" aria-label="Stato">${STATI.map(([sk,sl])=>`<option value="${sk}" ${sk===(f.stato||"da-testare")?"selected":""}>${sl}</option>`).join("")}</select>
+    ${f.path?`<button class="open" data-id="${esc(f.id)}">Scarica</button>`:""}
+    <button class="newan" data-id="${esc(f.id)}">+ Analisi</button><button class="fdel danger" data-id="${esc(f.id)}">Rimuovi</button></div></div>`}).join("")||'<div class="mut" style="padding:8px 2px">Nessun file</div>'}</div>`}).join("");
+}
+function renderAll(){renderCatSelects();renderPins();renderPMan();renderCats();renderCompare();renderFiles();renderFileSelect()}
+
+
+function spot(){const h=$("spotHole");h.replaceChildren();const sel=[...document.querySelectorAll("#car .hot.on")];
+  if(sel.length&&S.cat!=="vettura"){sel.forEach(p=>{const c=p.cloneNode();c.removeAttribute("class");c.removeAttribute("tabindex");c.setAttribute("fill","black");c.setAttribute("stroke","black");c.setAttribute("stroke-width","6");h.appendChild(c)});$("dim").setAttribute("opacity",".62")}else $("dim").setAttribute("opacity","0")}
+const hov=c=>document.querySelectorAll("#car [data-c]").forEach(p=>p.classList.toggle("hov",p.dataset.c===c));
+$("car").addEventListener("pointermove",e=>{const p=e.target.closest("[data-c]"),tip=$("tip");if(!p){tip.hidden=true;hov(null);return}hov(p.dataset.c);const r=$("stage").getBoundingClientRect(),n=S.an.filter(a=>a.cat===p.dataset.c).length;tip.innerHTML="<b>"+esc(catName(p.dataset.c))+"</b> · "+n+" analisi · clicca";tip.style.left=(e.clientX-r.left)+"px";tip.style.top=(e.clientY-r.top)+"px";tip.hidden=false});
+$("car").addEventListener("pointerleave",()=>{$("tip").hidden=true;hov(null)});
+
+// ---- gestione pezzi ----
+function renderCatSelects(){for(const id of ["f-cat","up-cat"]){const el=$(id),v=el.value;el.innerHTML=CATS.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("");if(CATS.some(c=>c[0]===v))el.value=v}}
+function renderPins(){
+  $("pins").innerHTML=CATS.filter(c=>c[2]).map(([k,l,pt])=>{const x=+pt.x,y=+pt.y,up=y>120;return `<g class="pin" data-c="${esc(k)}" tabindex="0" role="button" aria-label="${esc(l)}"><circle class="dot hot" data-c="${esc(k)}" cx="${x}" cy="${y}" r="11"/><circle class="core" cx="${x}" cy="${y}" r="3.5"/><text x="${x}" y="${up?y+30:y-18}" text-anchor="middle">${esc(l)}</text></g>`}).join("");
+}
+function renderPMan(){
+  $("pMan").hidden=!S.pm;$("pManBtn").setAttribute("aria-expanded",S.pm);
+  $("pList").innerHTML=CATS.map(([k,l,pt])=>{const n=S.an.filter(a=>a.cat===k).length,f=S.files.filter(x=>x.cat===k).length;const isDef=DEF.some(d=>d[0]===k);
+    return `<div class="pi"><span>${esc(l)}<small>${n} analisi · ${f} file${pt?" · sulla foto":isDef&&k!=="vettura"&&k!=="altro"?" · sulla foto":""}</small></span>${!isDef?`<button class="mv" data-k="${esc(k)}">${pt?"Sposta":"Metti sulla foto"}</button>`:""}${k!=="altro"?`<button class="rm" data-k="${esc(k)}">Rimuovi</button>`:""}</div>`}).join("")+(DEF.some(d=>!CATS.some(c=>c[0]===d[0]))?`<div class="pi"><span>Pezzi base rimossi<small>${DEF.filter(d=>!CATS.some(c=>c[0]===d[0])).map(d=>esc(d[1])).join(", ")}</small></span><button id="pRestore">Ripristina</button></div>`:"");
+}
+async function saveCats(){if(!DB)throw new Error("archivio non disponibile");await DB.doc("config/pezzi").set({list:CATS.map(([k,l,pt])=>pt?{k,l,x:pt.x,y:pt.y}:{k,l}),agg:Date.now()})}
+const slug=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"pezzo";
+function startPlacing(k){S.placing=k;document.body.classList.add("placing");$("pMsg").textContent="Clicca sulla foto della macchina nel punto dove si trova “"+catName(k)+"”. Esc per annullare.";$("car").scrollIntoView({block:"center",behavior:"smooth"})}
+function stopPlacing(msg){S.placing=null;document.body.classList.remove("placing");if(msg!=null)$("pMsg").textContent=msg}
+$("pManBtn").addEventListener("click",()=>{S.pm=!S.pm;if(!S.pm)stopPlacing("");renderPMan()});
+$("pAdd").addEventListener("click",async()=>{
+  const nome=$("p-nome").value.trim();if(!nome){$("pMsg").textContent="Scrivi il nome del pezzo.";$("p-nome").focus();return}
+  if(CATS.some(c=>c[1].toLowerCase()===nome.toLowerCase())){$("pMsg").textContent="C'è già un pezzo con questo nome.";return}
+  let k=slug(nome),i=2;while(CATS.some(c=>c[0]===k)||DEF.some(c=>c[0]===k))k=slug(nome)+"-"+i++;
+  const ai=CATS.findIndex(c=>c[0]==="altro");CATS.splice(ai<0?CATS.length:ai,0,[k,nome]);
+  try{await saveCats();$("p-nome").value="";S.cat=k;renderAll();if($("p-pin").checked)startPlacing(k);else $("pMsg").textContent="Aggiunto “"+nome+"”."}
+  catch(err){CATS=CATS.filter(c=>c[0]!==k);renderAll();$("pMsg").textContent="Errore: "+(err?.message||err)}
+});
+$("p-nome").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("pAdd").click()}});
+$("pList").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="pRestore"){const miss=DEF.filter(d=>!CATS.some(c=>c[0]===d[0]));CATS=[...CATS.filter(c=>c[0]!=="altro"),...miss.filter(d=>d[0]!=="altro").map(d=>[...d]),["altro","Altro"]];try{await saveCats();$("pMsg").textContent="Pezzi base ripristinati."}catch(err){$("pMsg").textContent="Errore: "+err.message}renderAll();return}
+  const k=b.dataset.k;
+  if(b.classList.contains("mv")){startPlacing(k);return}
+  if(b.classList.contains("rm")){
+    const n=S.an.filter(a=>a.cat===k).length+S.files.filter(f=>f.cat===k).length;
+    if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent=n?`Conferma: ${n} elementi vanno in “Altro”`:"Conferma rimozione";return}
+    b.disabled=true;
+    try{
+      for(const a of S.an.filter(a=>a.cat===k))await DB.doc("analisi/"+a.id).update({cat:"altro"});
+      for(const f of S.files.filter(f=>f.cat===k))await DB.doc("file/"+f.id).update({cat:"altro"});
+      const old=CATS;CATS=CATS.filter(c=>c[0]!==k);
+      try{await saveCats()}catch(err){CATS=old;throw err}
+      if(S.cat===k)S.cat="all";$("pMsg").textContent="Pezzo rimosso"+(n?": analisi e file spostati in “Altro”.":".");renderAll();
+    }catch(err){$("pMsg").textContent="Errore: "+(err?.message||err);renderPMan()}
+  }
+});
+$("car").addEventListener("click",async e=>{
+  if(!S.placing)return;e.stopImmediatePropagation();
+  const svg=$("car"),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const k=S.placing,c=CATS.find(c=>c[0]===k);if(!c){stopPlacing();return}
+  const prev=c[2];c[2]={x:Math.round(Math.max(0,Math.min(775,q.x))),y:Math.round(Math.max(0,Math.min(240,q.y)))};
+  try{await saveCats();stopPlacing("“"+c[1]+"” posizionato sulla foto.");S.cat=k}catch(err){c[2]=prev;stopPlacing("Errore: "+(err?.message||err))}
+  renderAll();
+},true);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&S.placing)stopPlacing("Posizionamento annullato.")});
+$("pins").addEventListener("keydown",e=>{const p=e.target.closest(".pin");if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(p.dataset.c)}});
+// car diagram
+const pick=c=>{S.cat=S.cat===c?"all":c;if(S.cat!=="all"){$("up-cat").value=S.cat;if(!S.edit)$("f-cat").value=S.cat}renderAll()};
+$("car").addEventListener("click",e=>{const p=e.target.closest("[data-c]");if(p)pick(p.dataset.c)});
+$("car").addEventListener("keydown",e=>{const p=e.target.closest("[data-c]");if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(p.dataset.c)}});
+$("hAdd").addEventListener("click",()=>{if(!S.edit&&S.cat!=="all")$("f-cat").value=S.cat;location.hash="analisi"});
+$("hUp").addEventListener("click",()=>{location.hash="file"});
+
+addEventListener("hashchange",()=>document.querySelector("main").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}));
+// navigation
+const views=["confronta","analisi","file"];
+function route(){const h=location.hash.slice(1);const v=views.includes(h)?h:"confronta";views.forEach(x=>$("v-"+x).hidden=x!==v);document.querySelectorAll("nav a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")})}
+addEventListener("hashchange",route);
+
+$("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.cat=b.dataset.c;if(S.cat!=="all"){$("up-cat").value=S.cat;if(!S.edit)$("f-cat").value=S.cat}renderAll()});
+$("metrics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.metric=b.dataset.m;renderMetrics();renderCompare()});
+$("tbl").addEventListener("click",e=>{
+  if(e.target.classList.contains("ex")){const id=e.target.dataset.id;e.target.checked?excl.add(id):excl.delete(id);try{localStorage.setItem("excl",JSON.stringify([...excl]))}catch(_){}renderCompare();return}
+  const th=e.target.closest("[data-lb]");if(th){const a=S.an.find(x=>x.id===th.dataset.lb);if(a)openLb(imgsOf(a),0,a.pezzo+(a.ver?" · "+a.ver:""));return}
+  const tr=e.target.closest("tr.click");if(tr)openEdit(tr.dataset.id)});
+
+// csv
+$("csv").addEventListener("click",async()=>{
+  const all=S.an.filter(inCat);const h=["Pezzo","Versione","Categoria","Data","Velocita m/s","Resistenza N","Deportanza N","Efficienza","Cd","Cl","Pmax Pa","Pmin Pa","Massa g","Mesh","Note"];
+  const q=v=>{v=v==null?"":String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=all.map(a=>[a.pezzo,a.ver,catName(a.cat),a.data,a.vel,a.drag,a.down,effOf(a),a.cd,a.cl,a.pmax,a.pmin,a.massa,a.mesh,a.note].map(q).join(";"));
+  try{await navigator.clipboard.writeText([h.join(";"),...rows].join("\n"));$("csvMsg").textContent="Copiata: incollala in Excel o Fogli Google."}catch(_){$("csvMsg").textContent="Copia non riuscita in questa finestra."}
+});
+
+// form
+const F=["pezzo","cat","ver","data","file","vel","drag","down","cd","cl","pmax","pmin","massa","mesh","note"];
+const NUMS=["vel","drag","down","cd","cl","pmax","pmin","massa"];
+renderCatSelects();
+$("f-data").value=today();
+function clearForm(){S.edit=null;S.imgs=[];renderGal();F.forEach(k=>$("f-"+k).value="");$("f-data").value=today();$("f-cat").value=S.cat!=="all"?S.cat:(CATS[0]||["altro"])[0];$("f-img").value="";$("del").hidden=true;$("del").dataset.c="";$("del").textContent="Elimina";$("fTitle").textContent="Nuova analisi";$("save").textContent="Salva analisi"}
+function openEdit(id){const a=S.an.find(x=>x.id===id);if(!a)return;S.edit=id;S.imgs=imgsOf(a).map(x=>({...x}));F.forEach(k=>$("f-"+k).value=a[k]==null?"":String(a[k]).replace(NUMS.includes(k)?".":"\u0000",","));$("f-img").value="";
+  renderGal();
+  $("del").hidden=false;$("fTitle").textContent="Modifica: "+a.pezzo;$("save").textContent="Salva modifiche";$("fMsg").textContent="";location.hash="analisi"}
+$("new").addEventListener("click",()=>{clearForm();$("fMsg").textContent=""});
+function imgsOf(a){return Array.isArray(a.imgs)?a.imgs.filter(x=>x&&x.id):a.img?[{id:a.img,t:""}]:[]}
+function srcOf(x){return x.file?x.url:needUrl(x.id)}
+function renderGal(){
+  $("prevBox").innerHTML=S.imgs.map((x,i)=>`<div class="ph" data-i="${i}"><img src="${esc(srcOf(x))}" alt="Foto ${i+1}" data-z="${i}">${i===0?'<span class="cov">Copertina</span>':`<button type="button" class="mvl" data-first="${i}">Metti per prima</button>`}<button type="button" class="x" data-rm="${i}" aria-label="Togli foto">×</button><input class="cap" data-cap="${i}" value="${esc(x.t||"")}" placeholder="Didascalia (es. pressione sul fondo)" aria-label="Didascalia foto ${i+1}"></div>`).join("");
+}
+function addImgs(files){let n=0;for(const f of files){if(!f.type.startsWith("image/"))continue;S.imgs.push({file:f,url:URL.createObjectURL(f),t:""});n++}if(n){renderGal();$("fMsg").textContent=n+(n>1?" foto aggiunte":" foto aggiunta")+": ricordati di salvare."}else if(files.length)$("fMsg").textContent="Solo immagini, per favore."}
+$("f-img").addEventListener("change",()=>{addImgs([...$("f-img").files]);$("f-img").value=""});
+const idz=$("imgDrop");
+idz.addEventListener("dragover",e=>{e.preventDefault();idz.classList.add("over")});
+idz.addEventListener("dragleave",()=>idz.classList.remove("over"));
+idz.addEventListener("drop",e=>{e.preventDefault();idz.classList.remove("over");addImgs([...e.dataTransfer.files])});
+addEventListener("paste",e=>{if($("v-analisi").hidden)return;const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/"));if(fs.length){e.preventDefault();addImgs(fs.map((f,i)=>new File([f],"screenshot-"+Date.now()+"-"+i+".png",{type:f.type})))}});
+$("prevBox").addEventListener("click",e=>{
+  const rm=e.target.closest("[data-rm]"),fi=e.target.closest("[data-first]"),z=e.target.closest("[data-z]");
+  if(rm){S.imgs.splice(+rm.dataset.rm,1);renderGal();$("fMsg").textContent="Foto tolta: salva per confermare."}
+  else if(fi){const [x]=S.imgs.splice(+fi.dataset.first,1);S.imgs.unshift(x);renderGal()}
+  else if(z)openLb(S.imgs,+z.dataset.z,$("f-pezzo").value||"Analisi");
+});
+$("prevBox").addEventListener("input",e=>{const c=e.target.closest("[data-cap]");if(c&&S.imgs[+c.dataset.cap])S.imgs[+c.dataset.cap].t=c.value});
+// lightbox
+const LB={list:[],i:0};
+function openLb(list,i,title){if(!list.length)return;LB.list=list;LB.i=i;$("lbT").textContent=title;$("lb").hidden=false;showLb();$("lbX").focus()}
+function showLb(){const x=LB.list[LB.i];$("lbI").src=srcOf(x);$("lbC").textContent=x.t||"";$("lbN").textContent=(LB.i+1)+" / "+LB.list.length;$("lbP").disabled=$("lbNx").disabled=LB.list.length<2}
+const lbGo=d=>{LB.i=(LB.i+d+LB.list.length)%LB.list.length;showLb()};
+$("lbX").addEventListener("click",()=>$("lb").hidden=true);
+$("lbP").addEventListener("click",()=>lbGo(-1));$("lbNx").addEventListener("click",()=>lbGo(1));
+$("lb").addEventListener("click",e=>{if(e.target.id==="lb")$("lb").hidden=true});
+addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")$("lb").hidden=true;else if(e.key==="ArrowLeft")lbGo(-1);else if(e.key==="ArrowRight")lbGo(1)});
+$("frm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!DB){$("fMsg").textContent="Archivio non disponibile: accedi a Claude e riprova.";return}
+  $("save").disabled=true;$("fMsg").textContent="Salvo…";
+  try{
+    const o={};F.forEach(k=>{const v=$("f-"+k).value;o[k]=NUMS.includes(k)?num(v):v.trim()});
+    const out=[];let k=0;
+    for(const x of S.imgs){if(x.file){if(!AS)throw new Error("archivio non disponibile");k++;$("fMsg").textContent="Carico foto "+k+"…";const r=await AS.upload(x.file);x.id=r.id;delete x.file}out.push({id:x.id,t:(x.t||"").trim()})}
+    o.imgs=out;o.img=out[0]?.id||null;
+    const id=S.edit||uid();o.id=id;o.creato=S.edit?(S.an.find(x=>x.id===id)?.creato||Date.now()):Date.now();o.agg=Date.now();
+    await DB.doc("analisi/"+id).set(o);
+    $("fMsg").textContent="Salvata ✓";clearForm();S.cat=o.cat;renderAll();setTimeout(()=>{location.hash="confronta"},500);
+  }catch(err){$("fMsg").textContent="Errore: "+(err?.message||err)}
+  finally{$("save").disabled=false}
+});
+$("del").addEventListener("click",async()=>{
+  const b=$("del");if(!b.dataset.c){b.dataset.c="1";b.textContent="Conferma eliminazione";return}
+  try{await DB.doc("analisi/"+S.edit).delete();clearForm();$("fMsg").textContent="Eliminata.";location.hash="confronta"}catch(err){$("fMsg").textContent="Errore: "+(err?.message||err)}
+});
+
+// files
+async function addFiles(list){
+  if(!DB){$("upMsg").textContent="Archivio non disponibile.";return}
+  const cat=$("up-cat").value,ver=$("up-ver").value.trim();
+  for(const file of list){
+    $("upMsg").textContent="Salvo "+file.name+"…";
+    let path=null;
+    try{
+      if(file.size>50*1048576)throw new Error("supera i 50 MB: mettilo su Google Drive");
+      path="lab/file/"+Date.now()+"-"+file.name.replace(/[^\w.\-]+/g,"_");
+      {const {error}=await SB.storage.from("file").upload(path,file,{contentType:file.type||"application/octet-stream"});if(error)throw error}
+      const id=uid();
+      await DB.doc("file/"+id).set({id,nome:file.name,cat,ver,size:file.size,path,stato:"da-testare",creato:Date.now()});
+      $("upMsg").textContent="Caricato: "+file.name;
+    }catch(err){$("upMsg").textContent="Errore con "+file.name+": "+(err?.message||err)}
+  }
+  $("up").value="";
+}
+$("up").addEventListener("change",()=>addFiles([...$("up").files]));
+const dz=$("drop");
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("over")});
+dz.addEventListener("dragleave",()=>dz.classList.remove("over"));
+dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("over");addFiles([...e.dataTransfer.files])});
+$("cols").addEventListener("change",async e=>{const s=e.target.closest(".stato");if(!s)return;try{await DB.doc("file/"+s.dataset.id).update({stato:s.value})}catch(err){$("upMsg").textContent="Errore: "+err.message}});
+$("cols").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;const f=S.files.find(x=>x.id===b.dataset.id);if(!f)return;
+  try{
+    if(b.classList.contains("open")){const {data,error}=await SB.storage.from("file").createSignedUrl(f.path,300,{download:f.nome});if(error)throw error;const l=document.createElement("a");l.href=data.signedUrl;l.target="_blank";l.rel="noopener";document.body.appendChild(l);l.click();l.remove()}
+    else if(b.classList.contains("newan")){clearForm();$("f-cat").value=f.cat;$("f-file").value=f.id;$("f-pezzo").value=f.nome.replace(/\.[^.]+$/,"");$("f-ver").value=f.ver||"";location.hash="analisi"}
+    else if(b.classList.contains("fdel")){if(!b.dataset.c){b.dataset.c="1";b.textContent="Conferma eliminazione";return}if(f.path)await SB.storage.from("file").remove([f.path]);await DB.doc("file/"+f.id).delete()}
+  }catch(err){$("upMsg").textContent="Errore: "+(err?.message||err)}
+});
+
+// icon
+async function icon(){const im=new Image();im.src="logo.png";await im.decode();const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#fff";x.beginPath();x.roundRect(0,0,256,256,52);x.fill();x.drawImage(im,14,14,228,228);return c.toDataURL("image/png")}
+
+// boot: archivio su Supabase (stesso login del gestionale)
+try{const t=localStorage.getItem("srt-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}
+route();renderMetrics();renderAll();clearForm();
+const URLS={},want=new Set();let urlT=null;
+function needUrl(id){if(id&&!URLS[id]&&!want.has(id)){want.add(id);clearTimeout(urlT);urlT=setTimeout(signUrls,30)}return URLS[id]||""}
+async function signUrls(){const ids=[...want].filter(i=>!URLS[i]);if(!ids.length||!SB)return;const {data}=await SB.storage.from("file").createSignedUrls(ids,86400);(data||[]).forEach(r=>{if(r.signedUrl)URLS[r.path]=r.signedUrl});renderAll()}
+let SB=null;
+(async()=>{
+  const tm=setTimeout(()=>{if(!S.anOk)$("st").textContent="L'archivio risponde lentamente… ricarica la pagina se resta così."},10000);
+  if(!window.supabase||!window.SRT_CONFIG){$("st").textContent="Non riesco a collegarmi all'archivio.";return}
+  SB=supabase.createClient(SRT_CONFIG.url,SRT_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  const {data:{session}}=await SB.auth.getSession();
+  if(!session){clearTimeout(tm);$("st").innerHTML='Devi accedere dal <a href="./" style="color:#d79e18">gestionale</a>.';S.anOk=S.fOk=true;renderAll();return}
+  const cache={},subs=[];const col=c=>cache[c]||(cache[c]=new Map());
+  const emit=c=>subs.filter(s=>s.c===c).forEach(s=>{if(s.id){const d=col(c).get(s.id);s.cb({exists:!!d,data:()=>d,metadata:{fromCache:false}})}else s.cb({docs:[...col(c)].map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}})});
+  const chk=({error})=>{if(error)throw error};
+  const docRef=p=>{const [c,id]=p.split("/");const C="lab-"+c;return{
+    async set(d){col(C).set(id,d);emit(C);chk(await SB.from("docs").upsert({col:C,id,data:d,updated_at:new Date().toISOString()}))},
+    async update(d){return this.set({...(col(C).get(id)||{}),...d})},
+    async delete(){col(C).delete(id);emit(C);chk(await SB.from("docs").delete().eq("col",C).eq("id",id))},
+    onSnapshot(cb){const s={c:C,id,cb};subs.push(s);setTimeout(()=>emit(C),0);return()=>{}}}};
+  DB={doc:docRef,collection:c=>({onSnapshot(cb){const s={c:"lab-"+c,cb};subs.push(s);setTimeout(()=>emit("lab-"+c),0);return()=>{}}})};
+  AS={async upload(file){const p="lab/img/"+Date.now()+"-"+(file.name||"foto.png").replace(/[^\w.\-]+/g,"_");const {error}=await SB.storage.from("file").upload(p,file,{contentType:file.type||"image/png"});if(error)throw error;return {id:p}}};
+  const load=async()=>{const {data,error}=await SB.from("docs").select("col,id,data").like("col","lab-%");if(error)throw error;Object.values(cache).forEach(m=>m.clear());data.forEach(r=>col(r.col).set(r.id,r.data));Object.keys(cache).forEach(emit)};
+  try{await load()}catch(e){clearTimeout(tm);$("st").textContent="Errore archivio: "+(e.message||e);return}
+  SB.channel("srt-lab").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const r=p.eventType==="DELETE"?p.old:p.new;if(!String(r.col).startsWith("lab-"))return;if(p.eventType==="DELETE")col(r.col).delete(r.id);else col(r.col).set(r.id,r.data);emit(r.col)}).subscribe();
+  const sub=(c,key,flag)=>DB.collection(c).onSnapshot(snap=>{S[key]=snap.docs.map(d=>({...d.data(),id:d.id}));S[flag]=true;clearTimeout(tm);$("st").textContent=`${S.an.length} analisi · ${S.files.length} file`;renderAll()});
+  DB.doc("config/pezzi").onSnapshot(snap=>{if(!snap.exists)return;const l=snap.data().list;if(!Array.isArray(l)||!l.length)return;CATS=l.map(o=>o.x!=null?[String(o.k),String(o.l),{x:+o.x,y:+o.y}]:[String(o.k),String(o.l)]);if(!CATS.some(c=>c[0]==="altro"))CATS.push(["altro","Altro"]);if(S.cat!=="all"&&!CATS.some(c=>c[0]===S.cat))S.cat="all";renderAll()});
+  sub("analisi","an","anOk");sub("file","files","fOk");
+  $("upMsg").textContent="I file vengono salvati nell'archivio del team: li scarica chiunque del team.";
+})();
+}
+</script>
+
+</body>
+</html>
